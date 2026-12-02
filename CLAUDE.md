@@ -20,6 +20,7 @@ Antes de cambiar nada, leer:
 4. Probar siempre sobre una **copia** de la base de datos, nunca sobre el archivo original.
 5. **No usar librerías no oficiales** para leer Google Keep (por ejemplo `gkeepapi`). Keep solo tiene API oficial con Workspace; con cuenta personal se usará Tasks, Gmail o Sheets.
 6. Las notas que no se puedan interpretar **no se descartan**: van a la carpeta de errores y se registran en el log.
+7. **No leer, abrir, copiar ni mostrar nada de `credentials/`** (`client_secret.json`, `token.json`). Está en `.gitignore` y bloqueada en `.claude/settings.json`. Si hay que probar la conexión, el script lee esos archivos él solo; Claude nunca ve su contenido. Tampoco con `cat`, `type` ni otro comando de terminal.
 
 ## Hechos técnicos que condicionan el código
 

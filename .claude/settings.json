@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./credentials)",
+      "Read(./credentials/**)",
+      "Edit(./credentials/**)",
+      "Write(./credentials/**)",
+      "Read(./config.ini)",
+      "Read(./.env)"
+    ]
+  }
+}
