@@ -36,7 +36,7 @@ tests/                    Pruebas
 ## Instalación en Windows
 
 1. Instalar Python 3.12 o superior, **64 bits**, marcando *Add Python to PATH* (Access es de 64 bits).
-2. En la carpeta del proyecto: `python -m venv .venv`, luego `.venv\Scripts\activate` y `pip install -r requirements.txt`.
+2. En la carpeta del proyecto: `python -m venv .venv`, luego `.venv\Scripts\activate` y `pip install -r requirements.txt` (desde la carpeta del proyecto; también instala el propio proyecto, necesario para `python -m albaranes.main`).
 3. Copiar `config.example.ini` a `config.ini` y ajustar las rutas.
 4. Probar: `python -m albaranes.main --dry-run`.
 5. Programar con el Programador de tareas de Windows (al iniciar sesión y cada pocos minutos).

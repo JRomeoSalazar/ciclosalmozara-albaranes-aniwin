@@ -1,3 +1,7 @@
+# Instala el propio proyecto (paquete "albaranes") para poder ejecutar: python -m albaranes.main
+# Debe lanzarse desde la carpeta del proyecto.
+-e .
+
 # Fase 1 solo usa la biblioteca estándar. Dependencias de desarrollo:
 pytest>=8.0
 
