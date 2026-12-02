@@ -5,7 +5,8 @@
 | # | Duda | Por qué importa | Responde |
 | --- | --- | --- | --- |
 | 1 | ~~¿La cuenta de Google es personal o Workspace?~~ **Resuelta:** Workspace Business Starter, y el usuario tiene acceso de administrador. **Falta probar** que esa edición permite la API de Keep (ver [`05-guia-api-keep.md`](05-guia-api-keep.md)). | Keep solo tiene API oficial con Workspace. | Resuelta |
-| 1b | ¿Con qué cuenta dicta el usuario A a Gemini? ¿Es la misma cuenta Starter? | La delegación se hace sobre la cuenta donde se guardan las notas. | Usuario A o B |
+| 1b | ~~¿Con qué cuenta dicta el usuario A a Gemini?~~ **Decidido:** el usuario A dictará con la misma cuenta Starter con la que se accede a la API. **Falta comprobar** que Gemini, con esa cuenta, crea las notas en su Keep (ver 1c). | La delegación se hace sobre la cuenta donde se guardan las notas. | Resuelta |
+| 1c | Con la cuenta Starter, ¿Gemini crea la nota en Keep igual que hasta ahora? Prueba: dictar un albarán de prueba y comprobar que aparece en [keep.google.com](https://keep.google.com) con esa misma cuenta. | La edición Starter tiene acceso básico a Gemini; no está confirmado que la integración con Keep funcione igual y puede requerir ajustes del administrador. | Usuario A |
 | 2 | ¿Gemini puede enviar la nota a Google Tasks u otro destino con API en lugar de a Keep? | Plan B si la API de Keep no funciona en Starter. | Usuario A |
 | 3 | ¿Cómo es una nota de Keep completa (repuestos, trabajos, recomendaciones)? | Define las etiquetas que reconoce el parser. | Usuario A |
 | 4 | ¿Qué formato de importación admite Aniwin 4.3? | Decide entre archivo importable o texto para pegar. | Usuario B / proveedor |

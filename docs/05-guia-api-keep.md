@@ -36,7 +36,9 @@ Todas las credenciales que se generen **no se suben nunca al repositorio** (ver 
 Con solo lectura el script **no puede modificar ni borrar** notas. Si más adelante se quisiera marcar notas como procesadas, habría que valorar el ámbito `keep`, que sí permite escribir.
 
 ### 5. Indicar qué cuenta se lee
-La cuenta de servicio actúa "en nombre de" un usuario. Hay que indicar el correo de la cuenta con la que dicta el usuario A. Irá en `config.ini`, nunca en el repositorio.
+La cuenta de servicio actúa "en nombre de" un usuario. **Decidido:** es la misma cuenta Starter con la que dicta el usuario A y con la que se accede a la API. Su correo irá en `config.ini`, nunca en el repositorio.
+
+Antes de seguir, haz la prueba de la duda 1c: con esa cuenta, dictar un albarán de prueba a Gemini y comprobar que la nota aparece en [keep.google.com](https://keep.google.com) con esa misma cuenta.
 
 ### 6. Prueba mínima
 Cuando tengas el JSON y el correo, me lo cuentas (sin enviarme el contenido del JSON) y preparo un script de prueba que **solo lista los títulos de las notas**. Resultados posibles:
