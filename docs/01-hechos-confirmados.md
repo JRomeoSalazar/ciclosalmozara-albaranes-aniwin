@@ -20,6 +20,7 @@ Procede de las capturas y respuestas del usuario B. Los datos personales de las 
 | Importación en Aniwin | Existe la posibilidad; formato sin confirmar |
 | Cuenta de Google | Google Workspace Business Starter (cuenta de empresa) |
 | Administración | El usuario tiene acceso a la consola de administración (admin.google.com) |
+| Gemini y Keep con la cuenta Starter | Probado: Gemini crea la nota y aparece en Keep con esa cuenta |
 
 ## Nota de Keep creada por Gemini (lo visto en captura)
 
