@@ -36,7 +36,14 @@ Con solo lectura, el script **no puede modificar ni borrar** notas.
 En [admin.google.com](https://admin.google.com): *Seguridad → Acceso y control de datos → Controles de la API → Administrar el acceso de terceros*. Si Google bloquea la app al iniciar sesión, añadirla por su ID de cliente y permitir el acceso. Este paso solo se hace si el 7 falla por permisos.
 
 ### 7. Prueba mínima
-Un script de prueba **solo lista los títulos de las notas**. La primera vez abre el navegador para que el usuario A inicie sesión y autorice. Resultados posibles:
+El script `src/albaranes/keep_prueba.py` **solo lee**. Desde la carpeta del proyecto, con el entorno virtual activo y `pip install -r requirements.txt` hecho:
+
+```
+python -m albaranes.keep_prueba            # resumen: nº de notas y cuántas empiezan por "Albarán"
+python -m albaranes.keep_prueba --titulos  # además, muestra hasta 10 títulos en tu pantalla
+```
+
+La primera vez abre el navegador: iniciar sesión con la cuenta Starter y aceptar el permiso de solo lectura. Por privacidad, por defecto no se muestran títulos (pueden llevar nombres de clientes); si compartes el resultado, no pegues nombres reales. Resultados posibles:
 
 | Resultado | Qué significa |
 | --- | --- |
