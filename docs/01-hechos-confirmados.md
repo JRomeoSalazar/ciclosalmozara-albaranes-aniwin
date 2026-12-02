@@ -18,6 +18,8 @@ Procede de las capturas y respuestas del usuario B. Los datos personales de las 
 | Python | No instalado en el equipo |
 | Equipo | Se enciende y apaga a diario; se puede dejar encendido por la noche |
 | Importación en Aniwin | Existe la posibilidad; formato sin confirmar |
+| Cuenta de Google | Google Workspace Business Starter (cuenta de empresa) |
+| Administración | El usuario tiene acceso a la consola de administración (admin.google.com) |
 
 ## Nota de Keep creada por Gemini (lo visto en captura)
 

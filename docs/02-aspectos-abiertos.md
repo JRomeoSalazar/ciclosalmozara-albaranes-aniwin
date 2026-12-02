@@ -4,8 +4,9 @@
 
 | # | Duda | Por qué importa | Responde |
 | --- | --- | --- | --- |
-| 1 | ¿La cuenta de Google es personal o Workspace? | Keep solo tiene API oficial con Workspace. | Usuario A o B |
-| 2 | ¿Gemini puede enviar la nota a Google Tasks u otro destino con API en lugar de a Keep? | Es la alternativa oficial con cuenta personal. | Usuario A |
+| 1 | ~~¿La cuenta de Google es personal o Workspace?~~ **Resuelta:** Workspace Business Starter, y el usuario tiene acceso de administrador. **Falta probar** que esa edición permite la API de Keep (ver [`05-guia-api-keep.md`](05-guia-api-keep.md)). | Keep solo tiene API oficial con Workspace. | Resuelta |
+| 1b | ¿Con qué cuenta dicta el usuario A a Gemini? ¿Es la misma cuenta Starter? | La delegación se hace sobre la cuenta donde se guardan las notas. | Usuario A o B |
+| 2 | ¿Gemini puede enviar la nota a Google Tasks u otro destino con API en lugar de a Keep? | Plan B si la API de Keep no funciona en Starter. | Usuario A |
 | 3 | ¿Cómo es una nota de Keep completa (repuestos, trabajos, recomendaciones)? | Define las etiquetas que reconoce el parser. | Usuario A |
 | 4 | ¿Qué formato de importación admite Aniwin 4.3? | Decide entre archivo importable o texto para pegar. | Usuario B / proveedor |
 
