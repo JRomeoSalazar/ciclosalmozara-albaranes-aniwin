@@ -34,6 +34,15 @@ Vehículo: <descripción breve>
 
 El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, trabajos realizados y recomendaciones**, en líneas de **90 caracteres** (lo que admite cada línea de Aniwin). **No hemos visto aún una nota completa.**
 
+## Formato real de una nota de Keep (medido con `keep_formato`, contenido oculto)
+
+- Título: `Albarán NNNN - <texto> <medida>"` (el título acaba en comilla de pulgadas).
+- Cuerpo en **texto libre**, no en lista. Primera línea, todo seguido y sin `|`: `Fecha: ... Hora: ... Albarán: NNNN Cliente: [<marcador entre corchetes>] Vehículo: <descripción> / <color> / <medida>"` (unos 126 caracteres).
+- Después, **tres secciones** con título sin dos puntos, y cada elemento en una línea que empieza por `• `, con una línea en blanco entre elementos.
+- Un elemento largo puede continuar en la línea siguiente **sin viñeta** (corte automático de Keep, hacia los 60 caracteres).
+- La última sección se titula `Recomendaciones`; las otras dos se ven en el orden de repuestos y trabajos. Falta confirmar el texto exacto de los títulos.
+- En la primera nota vista, el campo Cliente lleva un marcador entre corchetes y no un nombre. Si es lo normal, el cliente no llega en la nota y se toma del albarán ya existente en Aniwin.
+
 ## Albarán en Aniwin
 
 - Pantalla "Albarán Cliente": serie y nº, cliente (por código), fecha, hora y estado (`Pendiente`, `Facturado`).
