@@ -6,6 +6,7 @@ from albaranes.aniwin_lectura import (
     estado_albaran,
     normalizar,
     resolver,
+    serie_del_anio,
 )
 
 
@@ -121,3 +122,8 @@ def test_cargar_clientes_incluye_razon_social_y_nombre_comercial():
 def test_cargar_articulos_omite_los_sin_descripcion():
     cursor = CursorFalso([("A1", "CUBIERTA DE EJEMPLO"), ("A2", None), ("A3 ", "  ")])
     assert cargar_articulos(cursor) == [("A1", "CUBIERTA DE EJEMPLO")]
+
+
+def test_serie_del_anio():
+    assert serie_del_anio(2026) == "A6"
+    assert serie_del_anio(2027) == "A7"

@@ -45,6 +45,11 @@ class EstadoAlbaran:
         return self.descripcion == "pendiente"
 
 
+def serie_del_anio(anio: int) -> str:
+    """Serie de albaranes de un año: "A" + (año - 2020). 2026 -> "A6", 2027 -> "A7"."""
+    return f"A{anio - 2020}"
+
+
 def estado_albaran(cursor, serie: str, numero: int) -> EstadoAlbaran:
     """Estado de un albarán. Lee solo `cal_marca` y `cal_nrof`."""
     fila = cursor.execute(

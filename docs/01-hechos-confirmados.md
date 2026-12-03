@@ -80,7 +80,7 @@ Analizados los 5.640 albaranes de `caalcl` con `diagnostico_estado.py` (solo mar
 - El usuario A saca el nº de albarán de Aniwin y lo dicta.
 - El albarán **ya existe** en Aniwin cuando A dicta. Por tanto, si la consulta de solo lectura no lo encuentra, la nota va a revisión (no se asume que sea nuevo).
 - Los repuestos se dictan por **nombre**; si hay nombres parecidos, A añade el **código** del artículo para que B los distinga. El parser debe reconocer también códigos exactos de `articu.art_cod`.
-- La serie cambia cada año (2026 = A6, 2027 = A7).
+- La serie es siempre "A" + (año − 2020): 2026 = A6, 2027 = A7. En diciembre se cierra todo, por lo que no se mezclan años.
 
 ## Decisiones tomadas
 
