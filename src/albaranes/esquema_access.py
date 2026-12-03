@@ -6,7 +6,7 @@ Uso, desde la carpeta del proyecto, en el equipo de Aniwin (Windows, Python de 6
 
 Qué hace, y qué NO hace:
   - Trabaja sobre una COPIA temporal del archivo .MDB, nunca sobre el original.
-  - Conecta en modo solo lectura y solo consulta el catálogo (tablas y columnas).
+  - Conecta en modo solo lectura y solo consulta la estructura (tablas y columnas).
   - No lee el contenido de ninguna fila. Con --contar solo pregunta cuántas filas hay.
   - Escribe esquema_aniwin.txt, que se puede compartir porque no lleva datos de clientes.
 """
@@ -48,26 +48,41 @@ def leer_ruta(config: Path) -> Path:
         raise KeyError(f"Falta 'ruta_mdb' en el bloque [aniwin] de {config}.") from None
 
 
+def columnas_de(cursor, nombre: str) -> list[tuple[str, str, int | None]]:
+    """Columnas de una tabla sin leer ninguna fila: `WHERE 1=0` no devuelve datos, solo la estructura.
+
+    Se evita `cursor.columns()` porque el controlador de Access devuelve en algunas tablas textos de
+    descripción que `pyodbc` no logra decodificar (UnicodeDecodeError).
+    """
+    cursor.execute(f"SELECT * FROM [{nombre}] WHERE 1=0")
+    return [(d[0], getattr(d[1], "__name__", str(d[1])), d[3]) for d in cursor.description]
+
+
 def leer_esquema(copia: Path, contar: bool):
-    """Lee tablas y columnas de la copia, en modo solo lectura. Importa pyodbc solo aquí."""
+    """Lee tablas y columnas de la copia, en modo solo lectura. Importa pyodbc solo aquí.
+
+    Si una tabla no se puede leer, se anota en el resultado y se continúa con las demás.
+    """
     import pyodbc
 
+    errores_tolerados = (pyodbc.Error, UnicodeDecodeError)
     conexion = pyodbc.connect(f"DRIVER={{{DRIVER}}};DBQ={copia};ReadOnly=1;", readonly=True)
     try:
         cursor = conexion.cursor()
         nombres = [t.table_name for t in cursor.tables(tableType="TABLE")]
         tablas: dict[str, list[tuple[str, str, int | None]]] = {}
         for nombre in nombres:
-            tablas[nombre] = [
-                (c.column_name, c.type_name, c.column_size) for c in cursor.columns(table=nombre)
-            ]
+            try:
+                tablas[nombre] = columnas_de(cursor, nombre)
+            except errores_tolerados as e:
+                tablas[nombre] = [(f"(no se pudo leer la estructura: {type(e).__name__})", "?", None)]
         filas: dict[str, int] | None = None
         if contar:
             filas = {}
             for nombre in nombres:
                 try:
                     filas[nombre] = cursor.execute(f"SELECT COUNT(*) FROM [{nombre}]").fetchone()[0]
-                except pyodbc.Error:
+                except errores_tolerados:
                     pass  # tabla sin permiso o dañada: se omite el recuento
         return tablas, filas
     finally:

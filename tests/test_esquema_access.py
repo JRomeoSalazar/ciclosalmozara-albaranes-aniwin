@@ -1,6 +1,25 @@
 import pytest
 
-from albaranes.esquema_access import formatear_esquema, leer_ruta
+from albaranes.esquema_access import columnas_de, formatear_esquema, leer_ruta
+
+
+class CursorFalso:
+    """Imita el cursor de pyodbc: guarda la consulta y expone `description` como lo haría un SELECT."""
+
+    def __init__(self, description):
+        self.description = description
+        self.consultas: list[str] = []
+
+    def execute(self, consulta):
+        self.consultas.append(consulta)
+        return self
+
+
+def test_columnas_sin_leer_filas():
+    cursor = CursorFalso([("cal_nro", int, None, 4, 10, 0, True), ("cal_rsocial", str, None, 50, 0, 0, True)])
+    columnas = columnas_de(cursor, "caalcl")
+    assert columnas == [("cal_nro", "int", 4), ("cal_rsocial", "str", 50)]
+    assert cursor.consultas == ["SELECT * FROM [caalcl] WHERE 1=0"]
 
 
 def test_formatea_tablas_y_columnas_ordenadas():
