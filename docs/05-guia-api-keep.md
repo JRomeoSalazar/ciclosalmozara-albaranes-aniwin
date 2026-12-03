@@ -1,58 +1,65 @@
-# Guía: activar la API de Google Keep (Workspace) con OAuth
+# Guía: acceder a la API de Google Keep (Workspace) con cuenta de servicio
 
-**Estado:** no probada. La [guía oficial](https://developers.google.com/workspace/keep/api/guides) no indica qué edición de Workspace incluye la API, y la cuenta es **Business Starter**. El paso 7 es la prueba real. Si falla, el plan B es Google Tasks (duda 2).
+**Estado:** no probada. La [guía oficial](https://developers.google.com/workspace/keep/api/guides) no indica qué edición de Workspace incluye la API, y la cuenta es **Business Starter**. El paso 5 es la prueba real. Si falla, el plan B es Google Tasks o Gmail (duda 2).
 
 **Requisitos:** acceso de administrador en [admin.google.com](https://admin.google.com) (confirmado). El usuario A dicta con la misma cuenta Starter (duda 1b, decidido) y Gemini crea la nota en su Keep (duda 1c, probado).
 
-## Por qué OAuth y no cuenta de servicio
+## Qué se intentó antes y por qué se cambió
 
-La organización tiene activa la política `iam.managed.disableServiceAccountKeyCreation`, que impide crear claves de cuentas de servicio. Es una medida de seguridad por defecto de Google. En lugar de desactivarla, se usa un **ID de cliente OAuth de escritorio**: el usuario inicia sesión una vez, autoriza solo lectura y el permiso se puede revocar cuando se quiera.
+1. **OAuth de usuario (cliente de escritorio):** el inicio de sesión falla con `Error 400: invalid_scope` ("Some requested scopes cannot be shown: keep.readonly"). Google Cloud tampoco deja registrar el ámbito de Keep en *Acceso a los datos* (lo rechaza como no válido), y la entrada de delegación con el ID de cliente OAuth, ya creada y comprobada, no lo arregló en más de un día. Los ámbitos de Keep parecen concederse solo por delegación en todo el dominio con cuenta de servicio, que es el método que documenta Google para esta API.
+2. **Cuenta de servicio:** la organización tenía activa la política `iam.managed.disableServiceAccountKeyCreation`. Se desactivó **solo en el proyecto** y **solo el tiempo necesario** para crear la clave; después se restauró. Las claves ya creadas siguen valiendo.
 
 ## Dónde van las credenciales
 
 - Carpeta `credentials/` dentro del proyecto, **ignorada por git** (`.gitignore`) y **bloqueada para lectura** en `.claude/settings.json`.
-- Contiene `client_secret.json` (lo descarga Google Cloud) y, tras el primer inicio de sesión, `token.json`.
+- Contiene `service_account.json`, la clave de la cuenta de servicio. **Equivale a una contraseña permanente.**
 - Nunca copiar su contenido a `config.ini`, a documentos, a commits ni a chats.
 - Antes de cada `git add`, comprobar con `git status` que `credentials/` no aparece.
+- Si se filtra: eliminar la clave en Google Cloud (*IAM y administración → Cuentas de servicio → Claves*) y borrar la entrada de delegación en la consola de administración.
 
 ## Pasos
 
 ### Hechos
-1. Proyecto creado en Google Cloud.
-2. **Google Keep API** habilitada en el proyecto.
-3. Pantalla de consentimiento OAuth configurada como **Interna** (solo cuentas de la organización; el permiso no caduca a los 7 días).
-4. ID de cliente OAuth de tipo **Aplicación de escritorio** creado y `client_secret.json` guardado en `credentials/`.
+1. Proyecto creado en Google Cloud y **Google Keep API** habilitada.
+2. Cuenta de servicio `albaranes-lector` creada, sin roles.
+3. Clave JSON creada y guardada en `credentials/service_account.json`.
+4. Política de claves de cuentas de servicio **restaurada** en el proyecto.
 
-(Se creó también una cuenta de servicio, sin clave. No se usa y puede eliminarse.)
+### 5. Autorizar la delegación en todo el dominio
+1. [admin.google.com](https://admin.google.com) → *Seguridad → Acceso y control de datos → Controles de la API → Administrar la delegación en todo el dominio*.
+2. *Añadir nuevo*:
+   - **ID de cliente:** el **ID único** de la cuenta de servicio (número largo de unos 21 dígitos; está en Google Cloud, en *Cuentas de servicio → albaranes-lector → Detalles*). No es el ID de cliente OAuth que acaba en `.apps.googleusercontent.com`.
+   - **Ámbito de OAuth:** `https://www.googleapis.com/auth/keep.readonly`
+3. *Autorizar*. Puede tardar unos minutos.
 
-### 5. Dar permiso de solo lectura a la app
-1. Google Cloud → *Google Auth platform → Acceso a los datos* (en la versión antigua, *Pantalla de consentimiento de OAuth → Ámbitos*).
-2. *Agregar o quitar ámbitos* → *Agregar ámbitos manualmente* y pegar `https://www.googleapis.com/auth/keep.readonly`.
-3. *Agregar a la tabla* → *Actualizar* → *Guardar*.
+Con solo lectura el script **no puede modificar ni borrar** notas.
 
-Con solo lectura, el script **no puede modificar ni borrar** notas.
+### 6. Indicar qué cuenta se lee
+En `config.ini`, bloque `[google-keep]`:
 
-### 6. Marcar la app como de confianza (si hace falta)
-En [admin.google.com](https://admin.google.com): *Seguridad → Acceso y control de datos → Controles de la API → Administrar el acceso de terceros*. Si Google bloquea la app al iniciar sesión, añadirla por su ID de cliente y permitir el acceso. Este paso solo se hace si el 7 falla por permisos.
+```ini
+[google-keep]
+service_account_file = credentials/service_account.json
+usuario = <correo de la cuenta Starter con la que dicta el usuario A>
+```
+
+El correo real va **solo** en `config.ini` (ignorado por git), nunca en `config.example.ini`.
 
 ### 7. Prueba mínima
-El script `src/albaranes/keep_prueba.py` **solo lee**. Desde la carpeta del proyecto, con el entorno virtual activo y `pip install -r requirements.txt` hecho:
-
 ```
-python -m albaranes.keep_prueba            # resumen: nº de notas y cuántas empiezan por "Albarán"
-python -m albaranes.keep_prueba --titulos  # además, muestra hasta 10 títulos en tu pantalla
+python -m albaranes.keep_prueba            # nº de notas y cuántas empiezan por "Albarán"
+python -m albaranes.keep_prueba --titulos  # además, hasta 10 títulos en tu pantalla
 ```
 
-La primera vez abre el navegador: iniciar sesión con la cuenta Starter y aceptar el permiso de solo lectura. Por privacidad, por defecto no se muestran títulos (pueden llevar nombres de clientes); si compartes el resultado, no pegues nombres reales. Resultados posibles:
+Por privacidad, por defecto no se muestran títulos (pueden llevar nombres de clientes). Si compartes el resultado, no pegues nombres reales.
 
 | Resultado | Qué significa |
 | --- | --- |
 | Lista de notas | La API funciona en Starter. Seguimos con el parser. |
-| Error de acceso bloqueado | Falta el paso 6. |
-| Error `403` o API no disponible | Probable limitación de la edición. Plan B: Tasks. |
+| `unauthorized_client` o `invalid_scope` | Falta o está mal la entrada de delegación (paso 5): ID distinto del ID único, ámbito mal escrito o sin autorizar. |
+| Error `403`, `404` o API no disponible | Probable limitación de la edición. Plan B: Tasks o Gmail. |
 
-## Seguridad
+## Limpieza posterior
 
-- `client_secret.json` y `token.json` equivalen a credenciales. No compartirlos ni subirlos a ningún sitio.
-- Si se filtran: eliminar el cliente OAuth en Google Cloud y revocar el acceso de la app en la cuenta de Google (*Seguridad → Acceso de terceros*).
-- Las reglas de `.claude/settings.json` impiden que Claude Code lea esa carpeta con sus herramientas de lectura. No bloquean un comando de terminal que lea el archivo: no usar la terminal de Claude Code para abrirlo.
+- Si todo funciona, eliminar la entrada de delegación del **cliente OAuth** `albaranes-escritorio` (ya no se usa) y el propio cliente en Google Cloud.
+- Quitar el rol *Administrador de políticas de la organización* que se concedió temporalmente.

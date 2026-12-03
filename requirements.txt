@@ -10,4 +10,4 @@ pytest>=8.0
 
 # API oficial de Google (Keep con OAuth; también valdría para Tasks, Gmail o Sheets):
 google-api-python-client>=2.0
-google-auth-oauthlib>=1.0
+google-auth>=2.0
