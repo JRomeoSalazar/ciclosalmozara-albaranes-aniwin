@@ -75,6 +75,13 @@ Analizados los 5.640 albaranes de `caalcl` con `diagnostico_estado.py` (solo mar
 - `cal_tipo` vale `S` en todos; `cal_actua`, `cal_expor` y `cal_finobra` no distinguen nada.
 - **Regla adoptada:** un albarán es editable solo si `cal_marca = 'P'` y no tiene nº de factura. Cualquier otra combinación (incluida `F` sin número de factura) va a revisión manual.
 
+## Cómo se obtiene el albarán al dictar (confirmado por el usuario B)
+
+- El usuario A saca el nº de albarán de Aniwin y lo dicta.
+- El albarán **ya existe** en Aniwin cuando A dicta. Por tanto, si la consulta de solo lectura no lo encuentra, la nota va a revisión (no se asume que sea nuevo).
+- Los repuestos se dictan por **nombre**; si hay nombres parecidos, A añade el **código** del artículo para que B los distinga. El parser debe reconocer también códigos exactos de `articu.art_cod`.
+- La serie cambia cada año (2026 = A6, 2027 = A7).
+
 ## Decisiones tomadas
 
 - No escribir directamente en las tablas de Aniwin: calcula totales, IVA y stock, y guarda datos repartidos en varias tablas.

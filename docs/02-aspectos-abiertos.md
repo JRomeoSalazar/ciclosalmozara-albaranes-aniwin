@@ -13,7 +13,7 @@
 
 ## B. Otras dudas
 
-5. ¿La importación crea albaranes nuevos o actualiza uno existente? ¿El albarán ya existe cuando llega la nota?
+5. ¿La importación crea albaranes nuevos o actualiza uno existente? **Parcialmente resuelta:** el usuario B confirma que el albarán YA EXISTE cuando A dicta (el número sale de Aniwin). Pendiente: en qué estado está (¿pendiente y vacío, con cliente, con líneas?); lo mostrará `python -m albaranes.diagnostico_estado --pendientes`. Pendiente también si la importación (duda 4) añade líneas a uno existente.
 6. ¿Cómo se relaciona el nº dictado con la serie y el nº de Aniwin? **Parcialmente resuelta:** la serie cambia cada año (2026 = A6, 2027 = A7), así que no se fija en la configuración. Pendiente: confirmar la regla (¿A + año − 2020?) y qué serie usar con una nota de diciembre procesada en enero. El usuario A dicta solo el nº, que saca de Aniwin.
 7. ¿El cliente se identifica solo por nombre? ¿Puede haber nombres repetidos?
 8. ¿Los repuestos se dictan por nombre? ¿Quién fija códigos y precios (`MO`, `MOTUB`)?
