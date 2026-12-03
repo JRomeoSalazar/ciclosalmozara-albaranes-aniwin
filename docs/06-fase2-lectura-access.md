@@ -1,6 +1,6 @@
 # Fase 2: lectura de la base de datos de Aniwin (solo lectura)
 
-**Estado:** en preparación. Primero hay que conocer la estructura real de las tablas; hoy solo se conoce la cabecera `caalcl`, y que las líneas estén en `caalpr` es una hipótesis.
+**Estado:** estructura de tablas conocida y regla de estado confirmada. Implementado en `src/albaranes/aniwin_lectura.py` (estado del albarán, carga de clientes y artículos, emparejamiento de nombres), con tests sobre datos inventados. Falta probarlo contra la base de datos real y conectarlo con el flujo de Keep.
 
 ## Qué debe resolver
 
@@ -10,6 +10,12 @@
 | RF-12 | Buscar el código de los artículos citados en la sección de repuestos. | Artículos (por identificar) |
 | RF-13 | Comprobar que el albarán existe y que no está `Facturado`. | `caalcl` (cabecera, con serie y nº) |
 | RF-14 | Dejar para revisión del usuario B los casos ambiguos o no encontrados. | Ninguna |
+
+## Decisiones de diseño
+
+- **El emparejamiento se hace en Python, no con `LIKE`**: se cargan clientes (2.268) y artículos (10.004) en memoria y se comparan sin tildes ni mayúsculas, así que "Félix" y "FELIX" coinciden.
+- **Nunca se adivina:** si hay un único mejor candidato, se propone; si hay varios con la misma puntuación o ninguno, el caso va a revisión del usuario B.
+- **Estado:** solo es editable un albarán con `cal_marca = 'P'` y sin nº de factura.
 
 ## Reglas de seguridad
 

@@ -18,7 +18,8 @@
 7. ¿El cliente se identifica solo por nombre? ¿Puede haber nombres repetidos?
 8. ¿Los repuestos se dictan por nombre? ¿Quién fija códigos y precios (`MO`, `MOTUB`)?
 9. ~~¿Las líneas están en `caalpr`?~~ **Resuelta:** no; están en `lialcl` (`caalpr` está vacía y es de proveedor).
-9b. ¿Dónde guarda Aniwin el estado Pendiente/Facturado? Candidatos en `caalcl`: `cal_serief` y `cal_nrof` (factura asociada) y las marcas `cal_marca`, `cal_actua`, `cal_facturable`, `cal_entregado`. Se averigua con `python -m albaranes.diagnostico_estado --resumen` (no lleva datos personales).
+9b. ~~¿Dónde guarda Aniwin el estado Pendiente/Facturado?~~ **Resuelta:** en `caalcl.cal_marca` (`P` pendiente, `F` facturado). Ver `docs/01`.
+9c. Un albarán facturado con marca `F` pero sin nº de factura (1 de 5.640): ¿error de datos o un caso real? Por ahora va a revisión.
 10. ¿Nombre exacto del archivo (¿espacio antes de `.MDB`?) y cuántos usuarios lo usan a la vez?
 11. ¿Existen copias de seguridad hoy? ¿Dónde se guardarán las nuevas?
 12. ¿En qué equipo se instala Python, con qué permisos?

@@ -62,7 +62,18 @@ Fuente: `esquema_aniwin.txt` (solo estructura; el archivo no se sube al reposito
 | Facturas emitidas y sus líneas | `facemi` y `lifacl` | 5.460 y 36.402 | Por analizar |
 | Albarán de proveedor | `caalpr` y `lialpr` | 0 | Sin uso |
 
-Lo que **no** está confirmado: dónde guarda Aniwin el estado "Pendiente" o "Facturado" (ver `diagnostico_estado.py`).
+## Estado de los albaranes (confirmado con la base de datos real)
+
+Analizados los 5.640 albaranes de `caalcl` con `diagnostico_estado.py` (solo marcas, sin datos personales):
+
+| `cal_marca` | Significado | Albaranes | Nº de factura (`cal_nrof`) |
+| --- | --- | --- | --- |
+| `F` | Facturado | 5.460 | 5.459 con número y 1 sin número (caso a revisar) |
+| `P` | Pendiente | 180 | Ninguno |
+
+- Que el albarán esté impreso (`cal_impreso`) **no** cambia el estado: 166 de los 180 pendientes ya están impresos.
+- `cal_tipo` vale `S` en todos; `cal_actua`, `cal_expor` y `cal_finobra` no distinguen nada.
+- **Regla adoptada:** un albarán es editable solo si `cal_marca = 'P'` y no tiene nº de factura. Cualquier otra combinación (incluida `F` sin número de factura) va a revisión manual.
 
 ## Decisiones tomadas
 
