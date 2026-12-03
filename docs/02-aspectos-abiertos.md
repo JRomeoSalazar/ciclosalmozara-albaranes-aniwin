@@ -14,7 +14,7 @@
 ## B. Otras dudas
 
 5. ¿La importación crea albaranes nuevos o actualiza uno existente? ¿El albarán ya existe cuando llega la nota?
-6. ¿Cómo se relaciona el nº dictado con la serie y el nº de Aniwin? ¿La serie es siempre A6?
+6. ¿Cómo se relaciona el nº dictado con la serie y el nº de Aniwin? **Parcialmente resuelta:** la serie cambia cada año (2026 = A6, 2027 = A7), así que no se fija en la configuración. Pendiente: confirmar la regla (¿A + año − 2020?) y qué serie usar con una nota de diciembre procesada en enero. El usuario A dicta solo el nº, que saca de Aniwin.
 7. ¿El cliente se identifica solo por nombre? ¿Puede haber nombres repetidos?
 8. ¿Los repuestos se dictan por nombre? ¿Quién fija códigos y precios (`MO`, `MOTUB`)?
 9. ~~¿Las líneas están en `caalpr`?~~ **Resuelta:** no; están en `lialcl` (`caalpr` está vacía y es de proveedor).

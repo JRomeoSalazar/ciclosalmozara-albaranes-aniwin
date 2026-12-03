@@ -29,3 +29,17 @@ def test_formato_ordena_de_mas_a_menos_frecuente():
     assert primera.strip().startswith("3")
     assert "con_nº_de_factura=no" in primera
     assert "con_nº_de_factura=sí" in texto
+
+
+def test_resumen_de_pendientes():
+    from albaranes.diagnostico_estado import resumir_pendientes
+
+    pendientes = [("A6", 10, "2026-09-30", True), ("A6", 11, "2026-10-01", False), ("A6", 12, "2026-10-02", True)]
+    lineas = {("A6", 10): 3, ("A6", 12): 0}
+    texto = resumir_pendientes(pendientes, lineas, {"A6": 13}, {"A6": 12})
+    assert "A6: contador=13  mayor guardado=12" in texto
+    assert "Albaranes pendientes: 3" in texto
+    assert "sin líneas: 2   con líneas: 1" in texto
+    assert "sin cliente: 1   con cliente: 2" in texto
+    # los más recientes primero
+    assert texto.index("A6 12") < texto.index("A6 10")

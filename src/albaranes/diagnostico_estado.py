@@ -3,6 +3,7 @@
 Uso, desde la carpeta del proyecto, en el equipo de Aniwin (Windows, Python de 64 bits):
     python -m albaranes.diagnostico_estado --resumen
     python -m albaranes.diagnostico_estado --albaran A6 575      # un albarán concreto
+    python -m albaranes.diagnostico_estado --pendientes          # cómo son los albaranes pendientes
 
 Qué hace, y qué NO hace:
   - Trabaja sobre una COPIA temporal del archivo .MDB, en solo lectura.
@@ -10,6 +11,8 @@ Qué hace, y qué NO hace:
     No lee nombres, direcciones, teléfonos, importes ni descripciones.
   - --resumen cuenta cuántos albaranes hay con cada combinación de marcas.
   - --albaran enseña las marcas de un albarán concreto.
+  - --pendientes enseña, de cada albarán pendiente, su serie, nº, fecha, cuántas líneas tiene y si
+    tiene cliente asignado (sí/no), y los contadores de numeración. Sin nombres ni importes.
   - Los resultados no llevan datos personales y se pueden compartir.
 """
 
@@ -53,6 +56,36 @@ def formatear_resumen(cuenta: Counter) -> str:
     return "\n".join(lineas)
 
 
+def resumir_pendientes(pendientes, lineas, contadores, maximos) -> str:
+    """Texto sobre los albaranes pendientes. Función pura, sin acceso a la base de datos.
+
+    pendientes: lista de (serie, nº, fecha, tiene_cliente)
+    lineas:     dict {(serie, nº): nº de líneas}
+    contadores: dict {serie: siguiente nº según Aniwin}
+    maximos:    dict {serie: mayor nº guardado en caalcl}
+    """
+    sin_lineas = sum(1 for s, n, _f, _c in pendientes if not lineas.get((s, n)))
+    sin_cliente = sum(1 for _s, _n, _f, c in pendientes if not c)
+    out = ["Numeración (siguiente nº del contador de Aniwin y mayor nº guardado):"]
+    for serie in sorted(set(contadores) | set(maximos)):
+        out.append(f"  {serie}: contador={contadores.get(serie, '?')}  mayor guardado={maximos.get(serie, '?')}")
+    out += [
+        "",
+        f"Albaranes pendientes: {len(pendientes)}",
+        f"  sin líneas: {sin_lineas}   con líneas: {len(pendientes) - sin_lineas}",
+        f"  sin cliente: {sin_cliente}   con cliente: {len(pendientes) - sin_cliente}",
+        "",
+        "Los 40 más recientes (serie, nº, fecha, líneas, cliente):",
+    ]
+    recientes = sorted(pendientes, key=lambda x: (str(x[2]), x[0], x[1]), reverse=True)[:40]
+    for serie, nro, fecha, con_cliente in recientes:
+        out.append(
+            f"  {serie} {nro}  {str(fecha)[:10]}  líneas={lineas.get((serie, nro), 0)}  "
+            f"cliente={'sí' if con_cliente else 'no'}"
+        )
+    return "\n".join(out)
+
+
 @contextmanager
 def copia_temporal(mdb: Path):
     """Copia el .MDB a una carpeta temporal y la borra al terminar. Nunca se abre el original."""
@@ -69,6 +102,7 @@ def main(argv: list[str] | None = None) -> int:
     grupo = p.add_mutually_exclusive_group(required=True)
     grupo.add_argument("--resumen", action="store_true")
     grupo.add_argument("--albaran", nargs=2, metavar=("SERIE", "NUMERO"))
+    grupo.add_argument("--pendientes", action="store_true")
     args = p.parse_args(argv)
 
     try:
@@ -92,6 +126,25 @@ def main(argv: list[str] | None = None) -> int:
                 cursor = conexion.cursor()
                 if args.resumen:
                     print(formatear_resumen(agrupar_estados(cursor.execute(CONSULTA_MARCAS).fetchall())))
+                elif args.pendientes:
+                    pendientes = [
+                        (f[0], f[1], f[2], bool((f[3] or "").strip()))
+                        for f in cursor.execute(
+                            "SELECT cal_serie, cal_nro, cal_fecha, cal_cliente FROM caalcl WHERE cal_marca = 'P'"
+                        ).fetchall()
+                    ]
+                    lineas = {
+                        (f[0], f[1]): f[2]
+                        for f in cursor.execute(
+                            "SELECT lal_serie, lal_nro, COUNT(*) FROM lialcl GROUP BY lal_serie, lal_nro"
+                        ).fetchall()
+                    }
+                    contadores = {f[0]: f[1] for f in cursor.execute("SELECT ctd_serie, ctd_nroalb FROM contad").fetchall()}
+                    maximos = {
+                        f[0]: f[1]
+                        for f in cursor.execute("SELECT cal_serie, MAX(cal_nro) FROM caalcl GROUP BY cal_serie").fetchall()
+                    }
+                    print(resumir_pendientes(pendientes, lineas, contadores, maximos))
                 else:
                     serie, numero = args.albaran[0], int(args.albaran[1])
                     fila = cursor.execute(
