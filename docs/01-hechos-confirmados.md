@@ -46,7 +46,23 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 
 - Tabla `caalcl`: cabecera de albaranes. Campos vistos: `cal_serie`, `cal_nro`, `cal_fecha`, `cal_cliente`, `cal_rsocial`, `cal_direc`, `cal_pobla`, `cal_provin`, `cal_cif`, `cal_ctacli`, `cal_tipo`, `cal_cpos`, `cal_fpago`, `cal_impbru`, `cal_dtogen`, `cal_dtopp`, `cal_tdtospp`, `cal_tdtosgen`, `cal_tdtos`, `cal_total`, `cal_repre`, `cal_bultos`, `cal_kilos`, `cal_portes`, `cal_marca`, `cal_acuenta`, `cal_tipocomi`, `cal_ref`, `cal_coment1`.
 - Tablas que aparecen en el panel de Access: `caalcl`, `caalpr`, `caarpr`, `cabamo`, `bajasbo`, `BANCOS`, `CABASI`, entre otras.
-- Hipótesis (**sin confirmar**): las líneas del albarán están en `caalpr`.
+- **Corrección:** `caalpr` NO son las líneas de albarán de cliente. Está vacía (0 filas) y corresponde a albaranes de proveedor. Las líneas están en `lialcl`.
+
+## Mapa de tablas (exportado de la estructura real, 209 tablas)
+
+Fuente: `esquema_aniwin.txt` (solo estructura; el archivo no se sube al repositorio).
+
+| Qué | Tabla | Filas | Campos relevantes |
+| --- | --- | --- | --- |
+| Cabecera de albarán de cliente | `caalcl` | 5.640 | `cal_serie` y `cal_nro` (clave), `cal_fecha`, `cal_cliente` (código), `cal_rsocial`, `cal_total`, `cal_serief` y `cal_nrof` (probable factura asociada), `cal_observa` (texto largo) |
+| Líneas de albarán de cliente | `lialcl` | 32.079 | `lal_serie`, `lal_nro` y `lal_linea` (clave), `lal_cod` (artículo), `lal_des` (descripción, 100 caracteres), `lal_cant`, `lal_precio`, `lal_dto`, `lal_iva`, `lal_alm` |
+| Clientes | `cliente` | 2.268 | `cli_cod`, `cli_rsocial`, `cli_nomcom`, `cli_cif`, `cli_tfno1`, `cli_email` |
+| Artículos | `articu` | 10.004 | `art_cod`, `art_des`, `art_preven1` a `art_preven4`, `art_tipoiva`, `art_unimed` |
+| Contadores | `contad` | 31 | `ctd_serie`, `ctd_nroalb` (número de albarán por serie) |
+| Facturas emitidas y sus líneas | `facemi` y `lifacl` | 5.460 y 36.402 | Por analizar |
+| Albarán de proveedor | `caalpr` y `lialpr` | 0 | Sin uso |
+
+Lo que **no** está confirmado: dónde guarda Aniwin el estado "Pendiente" o "Facturado" (ver `diagnostico_estado.py`).
 
 ## Decisiones tomadas
 

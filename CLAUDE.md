@@ -27,7 +27,8 @@ Antes de cambiar nada, leer:
 - Aniwin 4.3; base de datos `C:\AniwinNET\FERNANDO .MDB` (posible espacio antes de `.MDB`, sin confirmar).
 - Access de 64 bits, así que Python de **64 bits**. Entorno de ejecución: Windows.
 - Cada línea de descripción de Aniwin admite **90 caracteres** (`max_chars_linea` en la configuración).
-- Cabecera de albaranes en la tabla `caalcl`. Que las líneas estén en `caalpr` es solo una hipótesis.
+- Cabecera de albaranes de cliente en `caalcl` y líneas en `lialcl` (clave: serie + nº + línea). `caalpr` es de proveedor y está vacía. Clientes en `cliente`, artículos en `articu`. Mapa completo en `docs/01-hechos-confirmados.md`.
+- El archivo `esquema_aniwin.txt` (estructura exportada) no se sube al repositorio.
 - El formato de la nota completa de Keep **no está confirmado**; `parser.py` asume etiquetas `Repuestos:`, `Trabajos realizados:` y `Recomendaciones:`.
 
 ## Estructura
