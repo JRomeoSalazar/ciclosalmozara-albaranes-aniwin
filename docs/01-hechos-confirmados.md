@@ -21,6 +21,7 @@ Procede de las capturas y respuestas del usuario B. Los datos personales de las 
 | Cuenta de Google | Google Workspace Business Starter (cuenta de empresa) |
 | Administración | El usuario tiene acceso a la consola de administración (admin.google.com) |
 | Gemini y Keep con la cuenta Starter | Probado: Gemini crea la nota y aparece en Keep con esa cuenta |
+| API de Keep con la cuenta Starter | **Probado y funciona**: cuenta de servicio con delegación en todo el dominio, ámbito `keep.readonly` (ver [`05-guia-api-keep.md`](05-guia-api-keep.md)). El inicio de sesión OAuth de usuario no funcionó (`invalid_scope`). |
 
 ## Nota de Keep creada por Gemini (lo visto en captura)
 

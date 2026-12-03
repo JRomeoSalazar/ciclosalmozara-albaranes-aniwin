@@ -6,8 +6,8 @@
 pytest>=8.0
 
 # Fase 2 (lectura de Access, solo Windows, Python 64 bits):
-# pyodbc>=5.0
+pyodbc>=5.0; sys_platform == "win32"
 
-# API oficial de Google (Keep con OAuth; también valdría para Tasks, Gmail o Sheets):
+# API oficial de Google (Keep con cuenta de servicio):
 google-api-python-client>=2.0
 google-auth>=2.0
