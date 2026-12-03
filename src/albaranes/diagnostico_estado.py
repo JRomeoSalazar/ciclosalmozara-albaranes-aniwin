@@ -66,7 +66,7 @@ def resumir_pendientes(pendientes, lineas, contadores, maximos) -> str:
     """
     sin_lineas = sum(1 for s, n, _f, _c in pendientes if not lineas.get((s, n)))
     sin_cliente = sum(1 for _s, _n, _f, c in pendientes if not c)
-    out = ["Numeración (siguiente nº del contador de Aniwin y mayor nº guardado):"]
+    out = ["Numeración (último nº usado según el contador de Aniwin y mayor nº guardado):"]
     for serie in sorted(set(contadores) | set(maximos)):
         out.append(f"  {serie}: contador={contadores.get(serie, '?')}  mayor guardado={maximos.get(serie, '?')}")
     out += [

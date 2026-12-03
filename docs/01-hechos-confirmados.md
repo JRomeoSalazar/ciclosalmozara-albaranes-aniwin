@@ -82,6 +82,13 @@ Analizados los 5.640 albaranes de `caalcl` con `diagnostico_estado.py` (solo mar
 - Los repuestos se dictan por **nombre**; si hay nombres parecidos, A añade el **código** del artículo para que B los distinga. El parser debe reconocer también códigos exactos de `articu.art_cod`.
 - La serie es siempre "A" + (año − 2020): 2026 = A6, 2027 = A7. En diciembre se cierra todo, por lo que no se mezclan años.
 
+## Pendientes y numeración (medido el 03/12/2026 en la base real)
+
+- 180 albaranes pendientes: todos tienen cliente; 25 sin líneas y 155 con líneas.
+- Los albaranes recientes (A6 1469 a 1489) ya existen con cliente, y varios con 0 líneas: son los que A dicta.
+- En `contad`, el contador de A6 (1489) coincide con el mayor nº guardado, así que guarda el **último nº usado**, no el siguiente (coincide también en D0, D6, I3, I4).
+- Algunos pendientes llevan fecha 31/12/2026 aunque sean de números antiguos: la fecha de un pendiente no sirve para saber cuándo se creó.
+
 ## Decisiones tomadas
 
 - No escribir directamente en las tablas de Aniwin: calcula totales, IVA y stock, y guarda datos repartidos en varias tablas.
