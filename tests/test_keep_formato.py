@@ -1,5 +1,8 @@
 from albaranes.keep_formato import (
     ETIQUETAS_CONOCIDAS,
+    clasificar_titulo,
+    partir_secciones,
+    resumen_formato,
     describir,
     elegir_notas,
     enmascarar,
@@ -71,3 +74,41 @@ def test_describir_no_muestra_datos_reales():
     assert "Félix" not in texto and "1226" not in texto and "Ajuste" not in texto
     assert "Trabajos realizados:" in texto
     assert "Longitud de cada línea: [14, 20, 15]" in texto
+
+
+NOTA = (
+    "Fecha: 01/01/2026 Hora: 10:00 Albarán: 1 Cliente: [Ana] Vehículo: Bici / Roja / 29\"\n\n"
+    "Detalle de trabajos y recambios\n"
+    "• Cambio de cubierta\n\n"
+    "• Cámara de aire LIQUIDODOSISROAD y válvula larga\n"
+    "para llanta ancha\n\n"
+    "Informe técnico\n"
+    "• Se revisa la rueda delantera.\n\n"
+    "Recomendaciones\n"
+    "• Revisar presión cada mes."
+)
+
+
+def test_clasifica_las_variantes_de_titulo():
+    assert clasificar_titulo("DETALLE DE TRABAJOS Y RECAMBIOS") == "trabajos"
+    assert clasificar_titulo("Trabajos y repuestos") == "trabajos"
+    assert clasificar_titulo("Informe técnico") == "informe"
+    assert clasificar_titulo("RECOMENDACIONES") == "recomendaciones"
+    assert clasificar_titulo("Otra cosa") is None
+
+
+def test_parte_secciones_y_une_lineas_continuadas():
+    cabecera, secciones = partir_secciones(NOTA)
+    assert cabecera.startswith("Fecha: 01/01/2026") and "Vehículo" in cabecera
+    assert [t for t, _e in secciones] == ["Detalle de trabajos y recambios", "Informe técnico", "Recomendaciones"]
+    assert secciones[0][1] == ["Cambio de cubierta", "Cámara de aire LIQUIDODOSISROAD y válvula larga para llanta ancha"]
+    assert secciones[2][1] == ["Revisar presión cada mes."]
+
+
+def test_resumen_no_muestra_contenido_y_cuenta_titulos_repetidos():
+    notas = [{"title": "Albarán 1", "body": {"text": {"text": NOTA}}}] * 2
+    resumen = resumen_formato(notas)
+    assert "2 × Detalle de trabajos y recambios  [trabajos]" in resumen
+    assert "posible código): 2 de 8" in resumen
+    assert "Campo Cliente: entre corchetes: 2" in resumen
+    assert "cubierta" not in resumen and "Ana" not in resumen and "presión" not in resumen

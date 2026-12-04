@@ -8,7 +8,7 @@
 | 1b | ~~¿Con qué cuenta dicta el usuario A a Gemini?~~ **Decidido:** el usuario A dictará con la misma cuenta Starter con la que se accede a la API. **Falta comprobar** que Gemini, con esa cuenta, crea las notas en su Keep (ver 1c). | La delegación se hace sobre la cuenta donde se guardan las notas. | Resuelta |
 | 1c | ~~Con la cuenta Starter, ¿Gemini crea la nota en Keep?~~ **Resuelta:** probado, la nota aparece en Keep con la cuenta Starter. | Confirmado que la integración Gemini y Keep funciona en esa edición. | Resuelta |
 | 2 | ~~¿Gemini puede enviar la nota a Google Tasks u otro destino?~~ **Ya no hace falta:** la API de Keep funciona. | Era el plan B. | Descartada |
-| 3 | ¿Cómo es una nota de Keep completa (repuestos, trabajos, recomendaciones)? | Define las etiquetas que reconoce el parser. **Casi resuelta:** formato visto (ver doc 01). Faltan los títulos exactos de las 2 primeras secciones y si el marcador del cliente es siempre igual. | Resuelta casi |
+| 3 | ¿Cómo es una nota de Keep completa (repuestos, trabajos, recomendaciones)? | Define las etiquetas que reconoce el parser. **Casi resuelta:** formato visto (ver doc 01). Títulos variables (ver doc 01): se clasifican por palabras clave. Falta comprobar con `python -m albaranes.keep_formato --resumen` si alguna nota carece de sección o lleva códigos de artículo. Nueva duda 15: qué sección se pasa a Aniwin (¿trabajos y recambios, informe técnico, recomendaciones, o solo parte?). | Resuelta casi |
 | 4 | ¿Qué formato de importación admite Aniwin 4.3? | Decide entre archivo importable o texto para pegar. | Usuario B / proveedor |
 
 ## B. Otras dudas

@@ -40,8 +40,10 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 - Cuerpo en **texto libre**, no en lista. Primera línea, todo seguido y sin `|`: `Fecha: ... Hora: ... Albarán: NNNN Cliente: [<marcador entre corchetes>] Vehículo: <descripción> / <color> / <medida>"` (unos 126 caracteres).
 - Después, **tres secciones** con título sin dos puntos, y cada elemento en una línea que empieza por `• `, con una línea en blanco entre elementos.
 - Un elemento largo puede continuar en la línea siguiente **sin viñeta** (corte automático de Keep, hacia los 60 caracteres).
-- La última sección se titula `Recomendaciones`; las otras dos se ven en el orden de repuestos y trabajos. Falta confirmar el texto exacto de los títulos.
-- En la primera nota vista, el campo Cliente lleva un marcador entre corchetes y no un nombre. Si es lo normal, el cliente no llega en la nota y se toma del albarán ya existente en Aniwin.
+- Las tres secciones son, por este orden: **trabajos y recambios juntos**, **informe técnico** y **recomendaciones**. Gemini no usa siempre el mismo título (confirmado por el usuario B): `DETALLE DE TRABAJOS Y RECAMBIOS`, `Detalles de trabajos y recambios`, `Trabajos y repuestos`, `Trabajos y recambios`, `Informe técnico`, `Recomendaciones`. El parser clasifica por palabras clave, no por el texto exacto.
+- Repuestos y trabajos **no vienen separados** en la nota: están en la misma lista. Para distinguirlos habrá que buscar cada elemento en `articu` (los que coincidan con un artículo son repuestos).
+- El cliente llega solo con el **nombre de pila** (el prompt de Gemini excluye los apellidos por la LPD). No sirve para identificar al cliente: el nº de albarán identifica el albarán y el cliente ya está en Aniwin.
+- Los prompts de Gemini dicen líneas de 118 caracteres en uno y 100 en otro; la nota real sale hacia los 60. El parser no debe depender de la longitud de línea.
 
 ## Albarán en Aniwin
 
