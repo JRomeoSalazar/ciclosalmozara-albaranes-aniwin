@@ -296,7 +296,7 @@ def abrir_aniwin_para_escribir(cfg: configparser.ConfigParser):
     """
     import pyodbc
 
-    from .backup import ArchivoEnUso, en_uso, hacer_copia
+    from .backup import ArchivoEnUso, copia_completa, en_uso
     from .esquema_access import DRIVER
 
     if cfg.get("aniwin", "permitir_escritura", fallback="no").strip().lower() != "si":
@@ -304,7 +304,8 @@ def abrir_aniwin_para_escribir(cfg: configparser.ConfigParser):
     mdb = Path(cfg.get("aniwin", "ruta_mdb"))
     if en_uso(mdb):
         raise ArchivoEnUso(f"Aniwin está abierto ({mdb.name}): ciérralo en todos los equipos y vuelve a ejecutar.")
-    copia = hacer_copia(mdb, Path(cfg.get("copias", "carpeta_copias")))
+    # La misma copia que la diaria: local verificada, limpieza y segunda ubicación (si falla el NAS, se avisa y se sigue).
+    copia = copia_completa(cfg, comprobar=True, externa_obligatoria=False)
     log.info("Copia de seguridad previa a la escritura: %s", copia)
     return pyodbc.connect(f"DRIVER={{{DRIVER}}};DBQ={mdb};", autocommit=False)
 

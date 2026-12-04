@@ -60,8 +60,15 @@ def _fecha_copia(ruta: Path) -> datetime | None:
     return datetime(int(a), int(mes), int(d), int(hm[:2]), int(hm[2:]))
 
 
+RECIENTES = 10  # además de una por día, se guardan siempre las últimas copias (varias el mismo día)
+
+
 def depurar(carpeta_copias: Path, diarias: int = 30, mensuales: int = 12) -> list[Path]:
-    """Elimina copias antiguas conservando las `diarias` últimas y una por mes (`mensuales` meses).
+    """Elimina copias antiguas. Conserva:
+
+    - las `RECIENTES` últimas copias, aunque sean del mismo día (p. ej. las de antes de cada escritura);
+    - la última copia de cada uno de los `diarias` últimos días con copia;
+    - la copia más antigua de cada mes, de los `mensuales` meses más antiguos que haya.
 
     Solo toca archivos con el patrón `*_AAAA-MM-DD_HHMM.mdb` dentro de `carpeta_copias`.
     Devuelve las copias eliminadas.
@@ -71,7 +78,13 @@ def depurar(carpeta_copias: Path, diarias: int = 30, mensuales: int = 12) -> lis
         key=lambda c: _fecha_copia(c),
         reverse=True,
     )
-    conservar = set(copias[:diarias])
+    conservar = set(copias[:RECIENTES])
+    dias_vistos: set = set()
+    for c in copias:  # de la más reciente a la más antigua: la primera de cada día es la última de ese día
+        dia = _fecha_copia(c).date()
+        if dia not in dias_vistos and len(dias_vistos) < diarias:
+            dias_vistos.add(dia)
+            conservar.add(c)
     vistos_mes: set[tuple[int, int]] = set()
     for c in reversed(copias):  # la más antigua de cada mes
         f = _fecha_copia(c)
@@ -103,6 +116,41 @@ def verificar(copia: Path) -> int:
         conexion.close()
 
 
+def copia_completa(cfg: configparser.ConfigParser, comprobar: bool = True, externa_obligatoria: bool = True) -> Path:
+    """Copia el .MDB, la verifica, limpia las antiguas y la duplica en la segunda ubicación.
+
+    Es la misma copia para la tarea diaria y para antes de escribir en Aniwin. Lanza `ArchivoEnUso`
+    si Aniwin está abierto y `OSError`/`RuntimeError` si la copia local falla o no se puede abrir.
+    Si falla la segunda ubicación: con `externa_obligatoria` es un error; si no, solo un aviso
+    (antes de escribir basta con la copia local verificada, para no depender de que el NAS esté encendido).
+    """
+    mdb = Path(cfg.get("aniwin", "ruta_mdb"))
+    carpeta = Path(cfg.get("copias", "carpeta_copias"))
+    diarias = cfg.getint("copias", "conservar_diarias", fallback=30)
+    mensuales = cfg.getint("copias", "conservar_mensuales", fallback=12)
+    externa = cfg.get("copias", "carpeta_copias_externa", fallback="").strip()
+
+    copia = hacer_copia(mdb, carpeta)
+    if comprobar:
+        try:
+            log.info("Copia verificada: se abre bien y tiene %s albaranes de cliente.", verificar(copia))
+        except Exception as e:  # cualquier fallo al abrirla significa que la copia no sirve
+            raise RuntimeError(f"La copia {copia.name} no se puede abrir ({type(e).__name__}: {e}).") from e
+    depurar(carpeta, diarias, mensuales)
+    if externa:
+        try:
+            destino = Path(externa)
+            destino.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(copia, destino / copia.name)
+            depurar(destino, diarias, mensuales)
+            log.info("Copia duplicada en la segunda ubicación: %s", destino)
+        except OSError as e:
+            if externa_obligatoria:
+                raise
+            log.warning("No se pudo copiar a la segunda ubicación %s (%s). Se sigue: la copia local está bien.", externa, e)
+    return copia
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--config", default="config.ini")
@@ -122,42 +170,16 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     try:
-        mdb = Path(cfg.get("aniwin", "ruta_mdb"))
-        carpeta = Path(cfg.get("copias", "carpeta_copias"))
+        copia_completa(cfg, comprobar=args.verificar)
     except (configparser.NoSectionError, configparser.NoOptionError) as e:
         log.error("Falta configuración: %s", e)
         return 2
-    diarias = cfg.getint("copias", "conservar_diarias", fallback=30)
-    mensuales = cfg.getint("copias", "conservar_mensuales", fallback=12)
-    externa = cfg.get("copias", "carpeta_copias_externa", fallback="").strip()
-
-    try:
-        copia = hacer_copia(mdb, carpeta)
     except ArchivoEnUso as e:
         log.warning("%s Cierra Aniwin o espera a la siguiente ejecución.", e)
         return 3
-    except OSError as e:
+    except (OSError, RuntimeError) as e:
         log.error("No se pudo hacer la copia: %s", e)
         return 1
-
-    if args.verificar:
-        try:
-            log.info("Copia verificada: se abre bien y tiene %s albaranes de cliente.", verificar(copia))
-        except Exception as e:  # cualquier fallo al abrirla significa que la copia no sirve
-            log.error("La copia no se puede abrir (%s: %s). Revísala antes de fiarte de ella.", type(e).__name__, e)
-            return 1
-
-    depurar(carpeta, diarias, mensuales)
-    if externa:
-        try:
-            destino = Path(externa)
-            destino.mkdir(parents=True, exist_ok=True)
-            shutil.copy2(copia, destino / copia.name)
-            depurar(destino, diarias, mensuales)
-            log.info("Copia duplicada en la segunda ubicación: %s", destino)
-        except OSError as e:
-            log.error("No se pudo copiar a la segunda ubicación %s: %s", externa, e)
-            return 1
     return 0
 
 
