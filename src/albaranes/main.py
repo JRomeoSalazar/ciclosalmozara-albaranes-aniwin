@@ -111,8 +111,18 @@ def _nombre_seguro(id_nota: str) -> str:
     return "".join(c if c.isalnum() or c in "-_" else "_" for c in id_nota)
 
 
+def clave_error(nota_keep: dict) -> str:
+    """Clave de registro de una nota con error: identificador + fecha de modificación.
+
+    Así, si alguien corrige la nota en Keep, cambia su fecha y se vuelve a procesar. Las notas
+    correctas se apuntan solo con su identificador y no se repiten aunque se editen después
+    (para no escribir dos veces el mismo albarán en Aniwin).
+    """
+    return f"{nota_keep.get('name', '')}@{nota_keep.get('updateTime', '')}"
+
+
 def leer_registro(ruta: Path) -> set[str]:
-    """Identificadores de las notas de Keep ya procesadas (uno por línea)."""
+    """Claves de las notas de Keep ya procesadas (una por línea; ver `clave_error`)."""
     if not ruta.exists():
         return set()
     return {l.strip() for l in ruta.read_text(encoding="utf-8").splitlines() if l.strip()}
@@ -142,13 +152,14 @@ def procesar_notas(
     nuevos: list[str] = []
     for nota_keep in reversed(elegir_notas(notas, len(notas))):  # de la más antigua a la más reciente
         id_nota = nota_keep.get("name", "")
-        if id_nota in registro:
+        if id_nota in registro or clave_error(nota_keep) in registro:
             continue
         titulo = nota_keep.get("title") or ""
         cuerpo = texto_de_nota(nota_keep)
         reintentar = False
+        con_error = False
         try:
-            nota = interpretar(cuerpo)
+            nota = interpretar(cuerpo, titulo)
             motivo = comprobar(nota.numero) if comprobar else None
             if motivo:
                 # No se apunta en el registro: se reintenta en la siguiente ejecución, por si el
@@ -157,6 +168,7 @@ def procesar_notas(
                 raise NotaInvalida(f"Albarán {nota.numero}: {motivo}. Se reintentará en la próxima ejecución.")
         except NotaInvalida as e:
             fallos += 1
+            con_error = True
             log.error("Nota con error (%s): %s", _nombre_seguro(id_nota), e)
             if not dry_run:
                 (errores / f"nota_{_nombre_seguro(id_nota)}.txt").write_text(
@@ -184,7 +196,7 @@ def procesar_notas(
                         log.error("No se escribió el albarán %s en Aniwin: %s. Se reintentará.", nota.numero, e)
             log.info("Procesada: albarán %s", nota.numero)
         if not reintentar:
-            nuevos.append(id_nota)
+            nuevos.append(clave_error(nota_keep) if con_error else id_nota)
     return correctas, fallos, nuevos
 
 
@@ -301,8 +313,19 @@ def escritor_aniwin(conexion, serie: str, ruta_registro: Path):
     from .escritura_aniwin import anadir_lineas
 
     cursor = conexion.cursor()
+    ya_escritos = set()
+    if ruta_registro.exists():
+        for linea in ruta_registro.read_text(encoding="utf-8").splitlines():
+            if linea.strip():
+                e = json.loads(linea)
+                ya_escritos.add((e["serie"], e["numero"]))
 
     def escribir(nota: Nota, lineas: list[str], id_nota: str) -> str:
+        if (serie, nota.numero) in ya_escritos:
+            raise RuntimeError(
+                f"el programa ya escribió líneas en el albarán {serie} {nota.numero} (¿nota repetida?). "
+                f"Si hay que repetirlo, primero: python -m albaranes.main --deshacer {serie} {nota.numero}"
+            )
         try:
             e = anadir_lineas(cursor, serie, nota.numero, lineas)
             conexion.commit()
@@ -315,6 +338,7 @@ def escritor_aniwin(conexion, serie: str, ruta_registro: Path):
                 "numero": e.numero, "primera_linea": e.primera_linea, "ultima_linea": e.ultima_linea,
                 "lineas": lineas,
             }, ensure_ascii=False) + "\n")
+        ya_escritos.add((serie, nota.numero))
         return f"albarán {e.serie} {e.numero}, líneas {e.primera_linea} a {e.ultima_linea}"
 
     return escribir

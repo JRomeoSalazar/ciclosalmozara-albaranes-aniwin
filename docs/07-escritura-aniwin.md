@@ -64,8 +64,9 @@ Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl`
 2. Comprueba `permitir_escritura = si` y que Aniwin está cerrado (no existe el `.ldb`); si no, no hace nada.
 3. Hace una copia de seguridad del `.MDB` en `carpeta_copias`.
 4. Para cada nota nueva: comprueba que el albarán está pendiente, añade sus líneas detrás de la última (`MAX(lal_linea) + 1`) con los valores que pone Aniwin en una línea de texto, y confirma. Si algo falla, se deshace ese albarán entero y la nota se reintenta en la siguiente ejecución.
-5. Apunta cada escritura en `salida\escrituras_aniwin.jsonl`. `--deshacer SERIE NUMERO` quita la última escritura de ese albarán, salvo las líneas que B ya haya convertido en artículo o cambiado.
-6. B abre el albarán, pone el código en las líneas de artículo y el precio en la de mano de obra; Aniwin recalcula.
+5. No escribe dos veces en el mismo albarán: si el registro ya tiene una escritura suya en ese albarán (por ejemplo, por una nota repetida), la nota va a errores y hay que usar antes `--deshacer`.
+6. Apunta cada escritura en `salida\escrituras_aniwin.jsonl`. `--deshacer SERIE NUMERO` quita la última escritura de ese albarán, salvo las líneas que B ya haya convertido en artículo o cambiado.
+7. B abre el albarán, pone el código en las líneas de artículo y el precio en la de mano de obra; Aniwin recalcula.
 
 Supuesto sin confirmar: `lal_repre` se copia de `cal_repre` de la cabecera (coincide en las pruebas). `cal_usuario` no se toca: es el usuario de inicio de sesión de Aniwin, no un dato de la línea.
 

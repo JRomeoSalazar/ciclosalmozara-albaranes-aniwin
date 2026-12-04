@@ -58,6 +58,12 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 - Detalle (04/12/2026): la nota de prueba de la habilidad cumple el formato al completo (3 títulos exactos y los 5 campos de cabecera). Otra nota del 03/12 usa un título antiguo para trabajos, pero se interpreta bien. Una tercera nota no tiene cabecera: irá a la carpeta de errores.
 - Primera ejecución completa en simulación (04/12/2026): 2 notas correctas y 1 a errores (la que no tiene cabecera). En la nota antigua, Gemini partía una frase en dos viñetas; el parser ahora las une si la primera no acaba en signo de cierre y la segunda empieza en minúscula.
 
+### Fallos de Gemini vistos en notas reales (04/12/2026)
+
+- **Título de sección en la misma línea que la primera viñeta** ("Trabajos y recambios • Cambio de cadena"). El parser lo separa.
+- **Número distinto en el título y en la cabecera** (título "Albarán 1015", cabecera "Albarán: 1542"). El parser lo rechaza: va a errores para que se corrija en Keep. Al guardar la nota corregida cambia su fecha de modificación y el programa la vuelve a leer.
+- Notas antiguas sin cabecera ("Trabajos a realizar", "Materiales instalados"): van a errores.
+
 ## Albarán en Aniwin
 
 - Pantalla "Albarán Cliente": serie y nº, cliente (por código), fecha, hora y estado (`Pendiente`, `Facturado`).

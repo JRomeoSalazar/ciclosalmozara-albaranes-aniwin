@@ -63,3 +63,18 @@ def test_deshacer_respeta_lo_que_ha_cambiado_b(cursor):
     cursor.execute("UPDATE lialcl SET lal_cod = 'ART', lal_des = 'DESCRIPCION' WHERE lal_nro = 3 AND lal_linea = 2")
     assert deshacer(cursor, e, lineas) == (2, 1)
     assert [l[0] for l in _lineas(cursor, 3)] == [2]
+
+
+def test_escritor_no_escribe_dos_veces_el_mismo_albaran(cursor, tmp_path):
+    from albaranes.main import escritor_aniwin
+    from albaranes.parser import Nota
+
+    registro = tmp_path / "escrituras.jsonl"
+    escribir = escritor_aniwin(cursor.connection, "A6", registro)
+    assert escribir(Nota(numero=3), ["• Uno"], "notes/x") == "albarán A6 3, líneas 1 a 1"
+    with pytest.raises(RuntimeError, match="ya escribió"):
+        escribir(Nota(numero=3), ["• Uno"], "notes/y")
+    # También tras reiniciar el programa, porque se lee el registro:
+    with pytest.raises(RuntimeError, match="ya escribió"):
+        escritor_aniwin(cursor.connection, "A6", registro)(Nota(numero=3), ["• Uno"], "notes/z")
+    assert len(_lineas(cursor, 3)) == 1

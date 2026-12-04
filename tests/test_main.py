@@ -21,15 +21,24 @@ def test_procesa_correctas_y_guarda_errores(tmp_path):
     salida.mkdir(), errores.mkdir()
     correctas, fallos, nuevos = procesar_notas(NOTAS, set(), 90, salida, errores, dry_run=False)
     assert (correctas, fallos) == (1, 1)
-    assert nuevos == ["notes/a", "notes/b"]  # la lista de la compra no es un albarán
+    # La lista de la compra no es un albarán. La nota con error se apunta con su fecha de modificación.
+    assert nuevos == ["notes/a", "notes/b@2026-12-04T11:00:00Z"]
     assert (salida / "albaran_1.txt").read_text(encoding="utf-8").startswith("Albarán 1")
     error = (errores / "nota_notes_b.txt").read_text(encoding="utf-8")
     assert error.startswith("MOTIVO:") and "• Algo" in error
 
 
 def test_no_repite_notas_del_registro(tmp_path):
-    correctas, fallos, nuevos = procesar_notas(NOTAS, {"notes/a", "notes/b"}, 90, tmp_path, tmp_path, dry_run=False)
+    registro = {"notes/a", "notes/b@2026-12-04T11:00:00Z"}
+    correctas, fallos, nuevos = procesar_notas(NOTAS, registro, 90, tmp_path, tmp_path, dry_run=False)
     assert (correctas, fallos, nuevos) == (0, 0, [])
+
+
+def test_una_nota_con_error_corregida_en_keep_se_vuelve_a_procesar(tmp_path):
+    corregida = dict(NOTAS[1], updateTime="2026-12-04T15:00:00Z")
+    registro = {"notes/a", "notes/b@2026-12-04T11:00:00Z"}
+    _c, fallos, nuevos = procesar_notas([NOTAS[0], corregida], registro, 90, tmp_path, tmp_path, dry_run=False)
+    assert fallos == 1 and nuevos == ["notes/b@2026-12-04T15:00:00Z"]
 
 
 def test_albaran_no_pendiente_en_aniwin_va_a_errores(tmp_path):

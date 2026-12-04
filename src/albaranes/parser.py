@@ -92,6 +92,30 @@ def es_continuacion(anterior: str, siguiente: str) -> bool:
     return bool(anterior) and bool(siguiente) and anterior[-1] not in '.:;!?")' and siguiente[0].islower()
 
 
+def separar_titulos_en_linea(texto: str) -> str:
+    """Pone en su propia línea un título de sección escrito en la misma línea que la primera viñeta.
+
+    Gemini a veces escribe "Trabajos y recambios • Cambio de cadena" en una sola línea (visto el
+    04/12/2026). Se convierte en "Trabajos y recambios" + "• Cambio de cadena", con una línea en
+    blanco delante del título para que `partir_secciones` lo reconozca.
+    """
+    salida: list[str] = []
+    for linea in texto.splitlines():
+        antes, vineta, despues = linea.partition("•")
+        titulo = antes.strip()
+        if (
+            vineta
+            and titulo
+            and len(titulo.split()) <= 8
+            and not any(c.isdigit() for c in titulo)
+            and clasificar_titulo(titulo)
+        ):
+            salida += ["", titulo, "• " + despues.strip()]
+        else:
+            salida.append(linea)
+    return "\n".join(salida)
+
+
 def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
     """Separa el cuerpo en (cabecera, [(título, [elementos])]).
 
@@ -100,7 +124,7 @@ def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
     siguientes, sin viñeta y sin línea en blanco de por medio, se unen con un espacio. También se
     une una viñeta que continúa una frase cortada (ver `es_continuacion`).
     """
-    lineas = [l.rstrip() for l in texto.splitlines()]
+    lineas = [l.rstrip() for l in separar_titulos_en_linea(texto).splitlines()]
     n = len(lineas)
 
     def siguiente_no_vacia(i: int) -> str:
@@ -163,11 +187,14 @@ def _elemento(texto: str) -> Elemento:
     return Elemento(texto.strip())
 
 
-def interpretar(texto: str) -> Nota:
-    """Convierte el cuerpo de una nota en una `Nota`.
+RE_NUMERO_TITULO = re.compile(r"Albar[aá]n\s*(?:N[º°o]\s*)?:?\s*(\d+)", re.IGNORECASE)
 
-    Lanza `NotaInvalida` si falta el nº de albarán, si no es un número o si no hay sección de trabajos
-    y recambios. Lo dudoso pero aprovechable se anota en `avisos` para que lo revise el usuario B.
+
+def interpretar(texto: str, titulo: str = "") -> Nota:
+    """Convierte el cuerpo de una nota en una `Nota`. `titulo` es el título de la nota de Keep.
+
+    Lanza `NotaInvalida` si falta el nº de albarán, si no es un número, si no coincide con el del
+    título o si no hay sección de trabajos y recambios. Lo dudoso pero aprovechable se anota en `avisos` para que lo revise el usuario B.
     """
     cabecera, secciones = partir_secciones(texto)
     campos = leer_cabecera(cabecera)
@@ -177,6 +204,13 @@ def interpretar(texto: str) -> Nota:
         raise NotaInvalida("No se encuentra el número de albarán en la cabecera.")
     if not valor.isdigit():
         raise NotaInvalida(f"El número de albarán no es un número: {valor!r}.")
+
+    m = RE_NUMERO_TITULO.search(titulo)
+    if m and int(m.group(1)) != int(valor):
+        raise NotaInvalida(
+            f"El título de la nota dice albarán {m.group(1)} y la cabecera dice {valor}: "
+            "corrige la nota en Keep (se volverá a leer al guardarla)."
+        )
 
     nota = Nota(
         numero=int(valor),

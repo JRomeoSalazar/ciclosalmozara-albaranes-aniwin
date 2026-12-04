@@ -94,3 +94,22 @@ def test_es_continuacion():
     assert not es_continuacion("Fin de frase.", "terminales")
     assert not es_continuacion("Cable de cambio", "2 terminales")
     assert not es_continuacion("Cable de cambio", "Cubierta")
+
+
+def test_titulo_de_seccion_en_la_misma_linea_que_la_vineta():
+    texto = (
+        "Fecha: 04/12/2026 Hora: 13:43 Albarán: 7 Cliente: Nombre Vehículo: Bici\n\n"
+        "Trabajos y recambios • Cambio de cadena\n\n• Cámara trasera\n\n"
+        "Informe técnico • Se cambia la cadena.\n\nRecomendaciones\n• Engrasar.\n"
+    )
+    n = interpretar(texto)
+    assert [e.texto for e in n.trabajos] == ["Cambio de cadena", "Cámara trasera"]
+    assert [e.texto for e in n.informe] == ["Se cambia la cadena."]
+    assert n.avisos == []
+
+
+def test_numero_distinto_en_titulo_y_cabecera_es_invalido():
+    texto = "Albarán: 7\n\nTrabajos y recambios\n• Algo"
+    assert interpretar(texto, "Albarán 7 - Nombre").numero == 7
+    with pytest.raises(NotaInvalida, match="título .* dice albarán 8"):
+        interpretar(texto, "Albarán 8 - Nombre")
