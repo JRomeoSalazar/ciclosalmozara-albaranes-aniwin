@@ -28,6 +28,8 @@ python -m albaranes.backup --verificar
 
 Todo queda en `logs\copias.log`.
 
+**Probado el 04/12/2026** en el equipo del usuario, sobre una copia de trabajo de la base de datos: copia creada y verificada (se abre en solo lectura y cuenta los albaranes). Falta programarla y hacer la prueba de restauración.
+
 ## Programarla a diario (Programador de tareas de Windows)
 
 El archivo `scripts\copia_aniwin.bat` lanza la copia con el Python del entorno virtual `.venv`. Para programarla a las 21:00, con Aniwin ya cerrado (la jornada más larga acaba a las 19:30), abre una consola de Windows (`cmd`) y ejecuta, cambiando la ruta por la de la carpeta del proyecto:
