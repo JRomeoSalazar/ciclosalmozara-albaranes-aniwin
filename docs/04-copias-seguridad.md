@@ -32,7 +32,7 @@ Todo queda en `logs\copias.log`.
 
 ## Programarla a diario (Programador de tareas de Windows)
 
-El archivo `scripts\copia_aniwin.bat` lanza la copia con el Python del entorno virtual `.venv`. Para programarla a las 21:00, con Aniwin ya cerrado (la jornada más larga acaba a las 19:30), abre una consola de Windows (`cmd`) y ejecuta, cambiando la ruta por la de la carpeta del proyecto:
+El archivo `scripts\copia_aniwin.bat` lanza la copia **sin necesidad de activar ningún entorno virtual**: usa el Python de `.venv` si existe y, si no, el lanzador `py` de Windows o `python`. No hace falta instalar el proyecto con pip; para `--verificar` sí hace falta `pyodbc` en ese Python (`py -m pip install pyodbc`). Para programarla a las 21:00, con Aniwin ya cerrado (la jornada más larga acaba a las 19:30), abre una consola de Windows (`cmd`) y ejecuta, cambiando la ruta por la de la carpeta del proyecto:
 
 ```
 schtasks /create /tn "Copia Aniwin" /sc daily /st 21:00 /tr "\"C:\ruta\albaranes-aniwin\scripts\copia_aniwin.bat\""
