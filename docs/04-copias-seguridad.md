@@ -14,6 +14,32 @@ Se hacen copias periódicas para poder recuperar la base de datos si se produce 
 
 Implementado en `src/albaranes/backup.py`.
 
+## Cómo se ejecuta
+
+```
+python -m albaranes.backup --verificar
+```
+
+1. Si Aniwin está abierto (existe el `.ldb`), **no copia** y termina con código 3: se reintenta en la siguiente ejecución.
+2. Copia el `.MDB` a `carpeta_copias` con fecha y hora en el nombre y comprueba el tamaño.
+3. Con `--verificar`, abre la copia en solo lectura y cuenta los albaranes: si no se abre, la copia no sirve y se avisa.
+4. Borra las copias antiguas según la retención.
+5. Si `carpeta_copias_externa` tiene valor, duplica la copia allí.
+
+Todo queda en `logs\copias.log`.
+
+## Programarla a diario (Programador de tareas de Windows)
+
+El archivo `scripts\copia_aniwin.bat` lanza la copia con el Python del entorno virtual `.venv`. Para programarla a las 21:00, con Aniwin ya cerrado (la jornada más larga acaba a las 19:30), abre una consola de Windows (`cmd`) y ejecuta, cambiando la ruta por la de la carpeta del proyecto:
+
+```
+schtasks /create /tn "Copia Aniwin" /sc daily /st 21:00 /tr "\"C:\ruta\albaranes-aniwin\scripts\copia_aniwin.bat\""
+```
+
+Para probarla en el momento: `schtasks /run /tn "Copia Aniwin"`. El equipo tiene que estar encendido a esa hora; si no suele estarlo, elige otra hora en la que Aniwin esté cerrado.
+
+**Antes de fiarse de las copias, hacer una prueba real de restauración** sobre otro equipo o carpeta (pasos de abajo).
+
 ## Cómo recuperar
 
 1. Cerrar Aniwin en todos los equipos.

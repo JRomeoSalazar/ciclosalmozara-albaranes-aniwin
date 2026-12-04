@@ -1,9 +1,19 @@
 """Copias de seguridad del archivo .MDB de Aniwin.
 
+Uso, desde la carpeta del proyecto:
+    python -m albaranes.backup              # copia + limpieza de copias antiguas
+    python -m albaranes.backup --verificar  # además abre la copia (solo lectura) y cuenta albaranes
+
 Solo copia (lectura del original). Nunca modifica ni borra el archivo de Aniwin.
+Pensado para ejecutarse a diario con el Programador de tareas de Windows (ver docs/04-copias-seguridad.md).
+
+Códigos de salida: 0 bien, 1 error, 2 falta configuración, 3 Aniwin en uso (no se copia; reintentar).
 """
 
+import argparse
+import configparser
 import logging
+import sys
 import re
 import shutil
 from datetime import datetime
@@ -75,3 +85,81 @@ def depurar(carpeta_copias: Path, diarias: int = 30, mensuales: int = 12) -> lis
         c.unlink()
         log.info("Copia antigua eliminada: %s", c)
     return eliminadas
+
+
+def verificar(copia: Path) -> int:
+    """Abre la copia en SOLO LECTURA y devuelve cuántos albaranes de cliente tiene (tabla caalcl).
+
+    Si la copia estuviera dañada, Access no podría abrirla y se lanzaría un error.
+    """
+    import pyodbc
+
+    from .esquema_access import DRIVER
+
+    conexion = pyodbc.connect(f"DRIVER={{{DRIVER}}};DBQ={copia};ReadOnly=1;", readonly=True)
+    try:
+        return conexion.cursor().execute("SELECT COUNT(*) FROM caalcl").fetchone()[0]
+    finally:
+        conexion.close()
+
+
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--config", default="config.ini")
+    p.add_argument("--verificar", action="store_true", help="Abre la copia en solo lectura para comprobarla.")
+    args = p.parse_args(argv)
+
+    cfg = configparser.ConfigParser(interpolation=None)
+    if not cfg.read(args.config, encoding="utf-8"):
+        print(f"No se encuentra {args.config}. Copia config.example.ini a config.ini.", file=sys.stderr)
+        return 2
+    log_dir = Path(cfg.get("general", "log_dir", fallback="logs"))
+    log_dir.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(
+        level=logging.INFO,
+        format="%(asctime)s %(levelname)s %(message)s",
+        handlers=[logging.FileHandler(log_dir / "copias.log", encoding="utf-8"), logging.StreamHandler()],
+    )
+
+    try:
+        mdb = Path(cfg.get("aniwin", "ruta_mdb"))
+        carpeta = Path(cfg.get("copias", "carpeta_copias"))
+    except (configparser.NoSectionError, configparser.NoOptionError) as e:
+        log.error("Falta configuración: %s", e)
+        return 2
+    diarias = cfg.getint("copias", "conservar_diarias", fallback=30)
+    mensuales = cfg.getint("copias", "conservar_mensuales", fallback=12)
+    externa = cfg.get("copias", "carpeta_copias_externa", fallback="").strip()
+
+    try:
+        copia = hacer_copia(mdb, carpeta)
+    except ArchivoEnUso as e:
+        log.warning("%s Cierra Aniwin o espera a la siguiente ejecución.", e)
+        return 3
+    except OSError as e:
+        log.error("No se pudo hacer la copia: %s", e)
+        return 1
+
+    if args.verificar:
+        try:
+            log.info("Copia verificada: se abre bien y tiene %s albaranes de cliente.", verificar(copia))
+        except Exception as e:  # cualquier fallo al abrirla significa que la copia no sirve
+            log.error("La copia no se puede abrir (%s: %s). Revísala antes de fiarte de ella.", type(e).__name__, e)
+            return 1
+
+    depurar(carpeta, diarias, mensuales)
+    if externa:
+        try:
+            destino = Path(externa)
+            destino.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(copia, destino / copia.name)
+            depurar(destino, diarias, mensuales)
+            log.info("Copia duplicada en la segunda ubicación: %s", destino)
+        except OSError as e:
+            log.error("No se pudo copiar a la segunda ubicación %s: %s", externa, e)
+            return 1
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
