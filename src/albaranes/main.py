@@ -119,7 +119,8 @@ def procesar_notas(
 ) -> tuple[int, int, list[str]]:
     """Procesa las notas de Keep de albarán que no estén en el registro.
 
-    Devuelve (correctas, con error, identificadores nuevos para añadir al registro).
+    Devuelve (correctas, con error, identificadores nuevos para añadir al registro). Las notas cuyo
+    albarán no está pendiente en Aniwin van a errores pero NO se registran, para reintentarlas.
     """
     from .keep_formato import elegir_notas, texto_de_nota
 
@@ -131,11 +132,15 @@ def procesar_notas(
             continue
         titulo = nota_keep.get("title") or ""
         cuerpo = texto_de_nota(nota_keep)
+        reintentar = False
         try:
             nota = interpretar(cuerpo)
             motivo = comprobar(nota.numero) if comprobar else None
             if motivo:
-                raise NotaInvalida(f"Albarán {nota.numero}: {motivo}")
+                # No se apunta en el registro: se reintenta en la siguiente ejecución, por si el
+                # albarán aún no estaba guardado en Aniwin o la copia de la base de datos era antigua.
+                reintentar = True
+                raise NotaInvalida(f"Albarán {nota.numero}: {motivo}. Se reintentará en la próxima ejecución.")
         except NotaInvalida as e:
             fallos += 1
             log.error("Nota con error (%s): %s", _nombre_seguro(id_nota), e)
@@ -156,7 +161,8 @@ def procesar_notas(
                     log.warning("Ya existía %s: se sobrescribe (¿nota repetida?).", destino.name)
                 destino.write_text(texto, encoding="utf-8")
             log.info("Procesada: albarán %s", nota.numero)
-        nuevos.append(id_nota)
+        if not reintentar:
+            nuevos.append(id_nota)
     return correctas, fallos, nuevos
 
 
@@ -213,7 +219,10 @@ def procesar_keep(cfg: configparser.ConfigParser, dry_run: bool, comprobar_aniwi
     if not dry_run and nuevos:
         with ruta_registro.open("a", encoding="utf-8") as f:
             f.writelines(f"{n}\n" for n in nuevos)
-    log.info("Resumen: %s correctas, %s con error, %s nuevas en total.", correctas, fallos, len(nuevos))
+    log.info(
+        "Resumen: %s correctas, %s con error, %s apuntadas en el registro (las demás se reintentarán).",
+        correctas, fallos, len(nuevos),
+    )
     return fallos
 
 

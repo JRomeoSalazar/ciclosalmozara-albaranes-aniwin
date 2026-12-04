@@ -36,8 +36,8 @@ def test_albaran_no_pendiente_en_aniwin_va_a_errores(tmp_path):
     def comprobar(numero):
         return "en Aniwin está 'facturado'" if numero == 1 else None
 
-    correctas, fallos, _ = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, comprobar=comprobar)
-    assert (correctas, fallos) == (0, 1)
+    correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, comprobar=comprobar)
+    assert (correctas, fallos, nuevos) == (0, 1, [])  # no se registra: se reintentará
     assert "facturado" in (tmp_path / "nota_notes_a.txt").read_text(encoding="utf-8")
     assert not (tmp_path / "albaran_1.txt").exists()
 
