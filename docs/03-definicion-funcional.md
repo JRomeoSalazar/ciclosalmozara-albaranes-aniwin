@@ -30,7 +30,7 @@ Que el usuario B no teclee a mano el contenido que el usuario A ya dictó: un sc
 | RF-08 | Avisar de notas con error. | 1 | `main.py` |
 | RF-09 | Ajustes en `config.ini`. | 1 | `main.py` |
 | RF-10 | Copia de la base de datos antes de cada importación. | 1 | `backup.py` |
-| RF-11 a RF-14 | Búsqueda de cliente y artículos, comprobación de albarán y revisión de ambiguos, en solo lectura. | 2 | Pendiente |
+| RF-13 y RF-14 | Comprobación de que el albarán existe y está pendiente, en solo lectura; si no, a revisión. (RF-11 y RF-12, búsqueda de cliente y artículos, descartados: no hacen falta.) | 2 | Pendiente |
 
 ## Restricciones y riesgos
 

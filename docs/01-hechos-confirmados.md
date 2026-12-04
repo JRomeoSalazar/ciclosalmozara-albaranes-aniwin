@@ -65,6 +65,14 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 - Ejemplo de líneas reales: artículos con código, y una línea de mano de obra `MOTUB` ("tubelizar rueda").
 - Albarán impreso: concepto `MO`, descripción multilínea ("TRABAJOS REALIZADOS. MANO DE OBRA", informe técnico, recomendaciones), cantidad 1,00, IVA 21 %.
 
+## Cómo rellena B las líneas del albarán (captura del 04/12/2026)
+
+- **Todas las secciones de la nota** pasan a Aniwin: trabajos y recambios, informe técnico y recomendaciones.
+- **Artículos:** una línea por artículo con su código, cantidad y precio. B copia la descripción dictada y busca a mano la referencia; el programa **no busca artículos**.
+- **Mano de obra:** una línea con código `MO`, cantidad 1 y precio, cuya descripción es el primer trabajo. Debajo, líneas **solo de texto** (sin código, cantidad 0 y precio 0) con el detalle, empezando por `• `.
+- Las líneas de texto pueden ser títulos numerados ("1. …:", "2. …:") con viñetas debajo. El informe y las recomendaciones también van como líneas de texto, a veces con prefijo ("• Recomendación: …").
+- **Aniwin corta lo que pasa de 90 caracteres**: en la captura, una línea acaba con una palabra cortada. Por eso el programa parte cada concepto en líneas de 90 como máximo.
+
 ## Base de datos (capturas de Access)
 
 - Tabla `caalcl`: cabecera de albaranes. Campos vistos: `cal_serie`, `cal_nro`, `cal_fecha`, `cal_cliente`, `cal_rsocial`, `cal_direc`, `cal_pobla`, `cal_provin`, `cal_cif`, `cal_ctacli`, `cal_tipo`, `cal_cpos`, `cal_fpago`, `cal_impbru`, `cal_dtogen`, `cal_dtopp`, `cal_tdtospp`, `cal_tdtosgen`, `cal_tdtos`, `cal_total`, `cal_repre`, `cal_bultos`, `cal_kilos`, `cal_portes`, `cal_marca`, `cal_acuenta`, `cal_tipocomi`, `cal_ref`, `cal_coment1`.

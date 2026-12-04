@@ -1,13 +1,4 @@
-from albaranes.aniwin_lectura import (
-    EstadoAlbaran,
-    buscar,
-    cargar_articulos,
-    cargar_clientes,
-    estado_albaran,
-    normalizar,
-    resolver,
-    serie_del_anio,
-)
+from albaranes.aniwin_lectura import EstadoAlbaran, estado_albaran, normalizar, serie_del_anio
 
 
 class CursorFalso:
@@ -65,63 +56,6 @@ def test_pendiente_con_factura_se_revisa():
 def test_normalizar_quita_tildes_y_mayusculas():
     assert normalizar("  Félix   ÁLVAREZ ") == "felix alvarez"
     assert normalizar(None) == ""
-
-
-CLIENTES = [
-    ("C1", "FELIX PEREZ GOMEZ"),
-    ("C1", "Taller Félix"),
-    ("C2", "FELIX RUIZ"),
-    ("C3", "MARIA LOPEZ"),
-]
-
-
-def test_busca_ignorando_tildes_y_mayusculas():
-    candidatos = buscar("Félix Pérez", CLIENTES)
-    assert [c.codigo for c in candidatos] == ["C1"]
-
-
-def test_un_codigo_aparece_una_sola_vez_con_su_mejor_puntuacion():
-    candidatos = buscar("felix", CLIENTES)
-    codigos = [c.codigo for c in candidatos]
-    assert sorted(codigos) == ["C1", "C2"]
-
-
-def test_coincidencia_exacta_gana_a_parcial():
-    candidatos = buscar("Taller Félix", CLIENTES)
-    assert candidatos[0].codigo == "C1" and candidatos[0].puntuacion == 3
-
-
-def test_resolver_unico():
-    r = resolver(buscar("maria lopez", CLIENTES))
-    assert r.estado == "unico" and r.elegido.codigo == "C3"
-
-
-def test_resolver_ambiguo_pide_revision_y_no_elige():
-    r = resolver(buscar("felix", CLIENTES))
-    assert r.estado == "revisar" and r.elegido is None
-    assert {c.codigo for c in r.candidatos} == {"C1", "C2"}
-
-
-def test_resolver_sin_resultados():
-    assert resolver(buscar("inexistente", CLIENTES)).estado == "ninguno"
-    assert resolver(buscar("", CLIENTES)).estado == "ninguno"
-
-
-def test_las_palabras_pueden_ir_en_cualquier_orden():
-    assert [c.codigo for c in buscar("gomez felix", CLIENTES)] == ["C1"]
-
-
-# ------------------------------------------------------------------ carga
-
-
-def test_cargar_clientes_incluye_razon_social_y_nombre_comercial():
-    cursor = CursorFalso([("C1 ", "RAZON UNO", "Comercial Uno"), ("C2", "RAZON DOS", None), ("C3", "", "  ")])
-    assert cargar_clientes(cursor) == [("C1", "RAZON UNO"), ("C1", "Comercial Uno"), ("C2", "RAZON DOS")]
-
-
-def test_cargar_articulos_omite_los_sin_descripcion():
-    cursor = CursorFalso([("A1", "CUBIERTA DE EJEMPLO"), ("A2", None), ("A3 ", "  ")])
-    assert cargar_articulos(cursor) == [("A1", "CUBIERTA DE EJEMPLO")]
 
 
 def test_serie_del_anio():

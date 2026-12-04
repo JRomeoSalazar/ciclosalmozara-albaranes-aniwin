@@ -1,20 +1,19 @@
 # Fase 2: lectura de la base de datos de Aniwin (solo lectura)
 
-**Estado:** estructura de tablas conocida y regla de estado confirmada. Implementado en `src/albaranes/aniwin_lectura.py` (estado del albarán, carga de clientes y artículos, emparejamiento de nombres), con tests sobre datos inventados. Falta probarlo contra la base de datos real y conectarlo con el flujo de Keep.
+**Estado:** estructura de tablas conocida y regla de estado confirmada. Implementado en `src/albaranes/aniwin_lectura.py` (estado del albarán y serie del año; la búsqueda de clientes y artículos se quitó el 04/12/2026 porque no hace falta), con tests sobre datos inventados. Falta probarlo contra la base de datos real y conectarlo con el flujo de Keep.
 
 ## Qué debe resolver
 
 | ID | Necesidad | Tablas implicadas |
 | --- | --- | --- |
-| RF-11 | Buscar el código de cliente a partir del nombre de la nota. | Clientes (por identificar) |
-| RF-12 | Buscar el código de los artículos citados en la sección de repuestos. | Artículos (por identificar) |
+| ~~RF-11~~ | ~~Buscar el cliente por nombre.~~ **Descartado:** el albarán ya tiene el cliente en Aniwin. | — |
+| ~~RF-12~~ | ~~Buscar el código de los artículos.~~ **Descartado:** B pone la referencia a mano. | — |
 | RF-13 | Comprobar que el albarán existe y que no está `Facturado`. | `caalcl` (cabecera, con serie y nº) |
 | RF-14 | Dejar para revisión del usuario B los casos ambiguos o no encontrados. | Ninguna |
 
 ## Decisiones de diseño
 
-- **El emparejamiento se hace en Python, no con `LIKE`**: se cargan clientes (2.268) y artículos (10.004) en memoria y se comparan sin tildes ni mayúsculas, así que "Félix" y "FELIX" coinciden.
-- **Nunca se adivina:** si hay un único mejor candidato, se propone; si hay varios con la misma puntuación o ninguno, el caso va a revisión del usuario B.
+- **No se buscan clientes ni artículos.** Solo se comprueba que el albarán existe y está pendiente. Si no, la nota va a revisión.
 - **Estado:** solo es editable un albarán con `cal_marca = 'P'` y sin nº de factura.
 
 ## Reglas de seguridad

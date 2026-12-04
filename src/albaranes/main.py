@@ -19,19 +19,33 @@ from .wrap import ajustar
 log = logging.getLogger("albaranes")
 
 
+def lineas_de_elemento(texto: str, ancho: int) -> list[str]:
+    """Un concepto con viñeta '• ' y, si no cabe, las líneas siguientes sangradas con 2 espacios.
+
+    Ninguna línea pasa de `ancho` caracteres: Aniwin corta lo que sobra de 90 (se ha visto en un
+    albarán real, con una palabra cortada al final de la línea).
+    """
+    trozos = ajustar(texto, ancho - 2)
+    return [("• " if k == 0 else "  ") + t for k, t in enumerate(trozos)]
+
+
 def formatear_salida(nota: Nota, ancho: int) -> str:
-    """Texto listo para pegar en la descripción de Aniwin: cada concepto ajustado a `ancho` caracteres."""
+    """Texto listo para copiar en las líneas de descripción del albarán de Aniwin.
+
+    Se pasan las tres secciones, como hace hoy el usuario B. Los artículos se copian tal como los
+    dictó el usuario A (con su código si lo dictó); la referencia la pone B a mano en Aniwin.
+    """
     partes = [f"Albarán {nota.numero}"]
     for titulo, elementos in (
-        ("TRABAJOS Y RECAMBIOS", nota.trabajos),
-        ("INFORME TÉCNICO", nota.informe),
-        ("RECOMENDACIONES", nota.recomendaciones),
+        ("Trabajos y recambios:", nota.trabajos),
+        ("Informe técnico:", nota.informe),
+        ("Recomendaciones:", nota.recomendaciones),
     ):
         if elementos:
             partes.append("")
-            partes.append(f"{titulo}:")
+            partes.append(titulo)
             for elemento in elementos:
-                partes.extend(ajustar(str(elemento), ancho))
+                partes.extend(lineas_de_elemento(str(elemento), ancho))
     return "\n".join(partes) + "\n"
 
 

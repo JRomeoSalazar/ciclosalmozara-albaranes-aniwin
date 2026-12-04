@@ -2,7 +2,7 @@ from pathlib import Path
 
 import pytest
 
-from albaranes.main import formatear_salida
+from albaranes.main import formatear_salida, lineas_de_elemento
 from albaranes.parser import Elemento, NotaInvalida, interpretar, leer_cabecera
 
 EJEMPLO = Path(__file__).parent.parent / "examples" / "nota_ejemplo.txt"
@@ -64,6 +64,12 @@ def test_seccion_desconocida_y_repetida_generan_avisos():
 def test_salida_ajusta_cada_concepto_a_90():
     n = interpretar(EJEMPLO.read_text(encoding="utf-8"))
     texto = formatear_salida(n, 90)
-    assert texto.startswith("Albarán 1\n\nTRABAJOS Y RECAMBIOS:")
-    assert "1 dosis de líquido tubeless de ejemplo [CODIGO01]" in texto
+    assert texto.startswith("Albarán 1\n\nTrabajos y recambios:\n• Cubierta de ejemplo 700x35")
+    assert "• 1 dosis de líquido tubeless de ejemplo [CODIGO01]" in texto
     assert max(len(l) for l in texto.splitlines()) <= 90
+
+
+def test_concepto_largo_sigue_sangrado_sin_pasar_de_90():
+    lineas = lineas_de_elemento("palabra " * 30, 90)
+    assert lineas[0].startswith("• ") and all(l.startswith("  ") for l in lineas[1:])
+    assert len(lineas) > 1 and max(len(l) for l in lineas) <= 90

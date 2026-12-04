@@ -15,7 +15,7 @@
 
 5. ¿La importación crea albaranes nuevos o actualiza uno existente? **Resuelta en lo esencial:** el albarán ya existe cuando A dicta (confirmado por B y por la base de datos: los pendientes recientes ya tienen cliente y a veces 0 líneas). Pendiente solo: si la importación (duda 4) añade líneas a uno que ya las tiene; 155 de 180 pendientes ya tienen líneas, así que el programa debe AÑADIR, nunca sustituir.
 6. ~~¿Cómo se relaciona el nº dictado con la serie y el nº de Aniwin?~~ **Resuelta:** la serie empieza siempre por A y cambia cada año (2026 = A6, 2027 = A7), es decir, "A" + (año − 2020). En diciembre se cierra todo, así que nunca habrá notas de un año procesadas en el siguiente. A dicta solo el nº, que saca de Aniwin. Queda un detalle menor: qué serie viene en 2030 (¿A10?).
-7. ¿El cliente se identifica solo por nombre? ¿Puede haber nombres repetidos?
+7. ~~¿El cliente se identifica solo por nombre?~~ **Ya no aplica:** el albarán ya existe en Aniwin con su cliente (180 de 180 pendientes tienen cliente), así que el programa no busca clientes.
 8. ¿Los repuestos se dictan por nombre? ¿Quién fija códigos y precios (`MO`, `MOTUB`)?
 9. ~~¿Las líneas están en `caalpr`?~~ **Resuelta:** no; están en `lialcl` (`caalpr` está vacía y es de proveedor).
 9b. ~~¿Dónde guarda Aniwin el estado Pendiente/Facturado?~~ **Resuelta:** en `caalcl.cal_marca` (`P` pendiente, `F` facturado). Ver `docs/01`.
@@ -39,4 +39,5 @@
 | Notas con error | Mover a carpeta de errores y avisar; nunca descartar. | Respuesta 14. |
 | Programación | Programador de tareas de Windows, al iniciar sesión y cada pocos minutos. | Respuesta 12. |
 
-15. ¿Qué secciones de la nota se pasan a Aniwin: solo "Trabajos y recambios", o también "Informe técnico" y "Recomendaciones"? Hoy el programa prepara las tres. Pregunta para el usuario B.
+15. ~~¿Qué secciones se pasan a Aniwin?~~ **Resuelta:** todas. Los artículos se copian tal como se dictaron; el usuario B pone la referencia a mano, así que el programa no busca artículos.
+16. ¿Se ponen los títulos de sección ("Informe técnico:", "Recomendaciones:") como líneas en Aniwin? En el albarán de ejemplo, B no los pone como título, sino como prefijo de la línea ("• Recomendación: …"). El programa los pone como línea de título hasta que B decida.
