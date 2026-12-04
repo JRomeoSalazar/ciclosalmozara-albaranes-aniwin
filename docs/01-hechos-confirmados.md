@@ -45,6 +45,12 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 - El cliente llega solo con el **nombre de pila** (el prompt de Gemini excluye los apellidos por la LPD). No sirve para identificar al cliente: el nº de albarán identifica el albarán y el cliente ya está en Aniwin.
 - Los prompts de Gemini dicen líneas de 118 caracteres en uno y 100 en otro; la nota real sale hacia los 60. El parser no debe depender de la longitud de línea.
 
+### Qué devuelve la API de Keep (medido el 04/12/2026)
+
+- Campos de cada nota: `body`, `createTime`, `name`, `permissions`, `title`, `updateTime`. No hay etiquetas ni indicador de archivada.
+- La cuenta devolvió solo 2 notas, una de albarán, aunque hay muchas archivadas con la etiqueta `Trabajo´26`. Hipótesis (sin confirmar): la API solo devuelve las notas no archivadas.
+- La nota vista tiene 3 secciones, con 5 elementos de trabajos y recambios, 4 de informe técnico y 3 de recomendaciones, sin palabras en mayúsculas ni elementos de más de 90 caracteres. Una sola nota no basta para generalizar.
+
 ## Albarán en Aniwin
 
 - Pantalla "Albarán Cliente": serie y nº, cliente (por código), fecha, hora y estado (`Pendiente`, `Facturado`).
