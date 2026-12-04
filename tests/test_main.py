@@ -41,13 +41,13 @@ def test_una_nota_con_error_corregida_en_keep_se_vuelve_a_procesar(tmp_path):
     assert fallos == 1 and nuevos == ["notes/b@2026-12-04T15:00:00Z"]
 
 
-def test_albaran_no_pendiente_en_aniwin_va_a_errores(tmp_path):
+def test_albaran_que_no_existe_va_a_errores_y_se_reintenta(tmp_path):
     def comprobar(numero):
-        return "en Aniwin está 'facturado'" if numero == 1 else None
+        return "en Aniwin está 'no existe'" if numero == 1 else None
 
     correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, comprobar=comprobar)
     assert (correctas, fallos, nuevos) == (0, 1, [])  # no se registra: se reintentará
-    assert "facturado" in (tmp_path / "nota_notes_a.txt").read_text(encoding="utf-8")
+    assert "no existe" in (tmp_path / "nota_notes_a.txt").read_text(encoding="utf-8")
     assert not (tmp_path / "albaran_1.txt").exists()
 
 
@@ -85,3 +85,12 @@ def test_si_falla_la_escritura_se_reintenta(tmp_path):
 
     correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, escribir=escribir)
     assert (correctas, fallos, nuevos) == (0, 1, [])
+
+
+def test_albaran_facturado_no_se_reintenta(tmp_path):
+    def comprobar(numero):
+        return "en Aniwin está 'facturado' (serie A6)"
+
+    correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, comprobar=comprobar)
+    assert (correctas, fallos) == (0, 1)
+    assert nuevos == ["notes/a@2026-12-04T10:00:00Z"]  # apuntada como error; vuelve si se edita la nota

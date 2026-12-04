@@ -161,11 +161,15 @@ def procesar_notas(
         try:
             nota = interpretar(cuerpo, titulo)
             motivo = comprobar(nota.numero) if comprobar else None
-            if motivo:
+            if motivo and "'no existe'" in motivo:
                 # No se apunta en el registro: se reintenta en la siguiente ejecución, por si el
                 # albarán aún no estaba guardado en Aniwin o la copia de la base de datos era antigua.
                 reintentar = True
                 raise NotaInvalida(f"Albarán {nota.numero}: {motivo}. Se reintentará en la próxima ejecución.")
+            if motivo:
+                # Facturado u otro estado: no va a cambiar solo. Se apunta como error; si se corrige
+                # la nota en Keep (por ejemplo, el número), se vuelve a leer.
+                raise NotaInvalida(f"Albarán {nota.numero}: {motivo}. Revisa el número en la nota de Keep.")
         except NotaInvalida as e:
             fallos += 1
             con_error = True
