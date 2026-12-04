@@ -4,7 +4,7 @@ Guía para trabajar en este repositorio. Idioma del proyecto: **español** (cód
 
 ## Qué es
 
-Automatiza el paso final del flujo de albaranes de un taller: notas dictadas a Gemini (usuario A) → texto listo para **Aniwin 4.3** (usuario B). Fase 1: preparar datos sin tocar Aniwin. Fase 2 (sin implementar): consultas de solo lectura al `.MDB`.
+Automatiza el paso final del flujo de albaranes de un taller: notas dictadas a Gemini (usuario A) → texto listo para **Aniwin 4.3** (usuario B). Fase 1: preparar el texto. Fase 2: comprobar el albarán en el `.MDB` (solo lectura) y añadir las líneas de texto (escritura limitada, ver regla 1).
 
 Antes de cambiar nada, leer:
 
@@ -14,7 +14,7 @@ Antes de cambiar nada, leer:
 
 ## Reglas que no se saltan
 
-1. **Nunca escribir en la base de datos de Aniwin** (`.MDB`). Aniwin calcula totales, IVA y stock y reparte datos en varias tablas. La Fase 2 es solo lectura (`pyodbc`, modo lectura).
+1. **En la base de datos de Aniwin (`.MDB`) solo se AÑADEN líneas de TEXTO** (sin código, cantidad ni precio) al final de albaranes **pendientes**, desde `escritura_aniwin.py`, con Aniwin cerrado, copia de seguridad previa y `permitir_escritura = si`. Nunca se escriben artículos, cantidades, precios ni la cabecera, y nunca se modifica ni borra lo que no escribió el programa: una línea de artículo cambia 5 tablas (totales, stock, riesgo del cliente) y eso lo hace Aniwin cuando B pone el código. Decidido con el usuario el 04/12/2026 tras comparar copias (ver `docs/07-escritura-aniwin.md`).
 2. **Nunca subir datos reales** de clientes: nombres, direcciones, teléfonos, correos, nº de albarán. Usar `XXXX` y `Nombre cliente`. Esto incluye tests, ejemplos, docs y mensajes de commit.
 3. **Nunca subir** `config.ini`, copias de `.mdb`/`.accdb`, logs ni credenciales de Google (ya están en `.gitignore`).
 4. Probar siempre sobre una **copia** de la base de datos, nunca sobre el archivo original.
@@ -42,6 +42,7 @@ scripts/copia_aniwin.bat  Lanzador de la copia diaria para el Programador de tar
 src/albaranes/main.py     Ejecución principal: Keep (o carpeta de .txt) -> un archivo por albarán
 src/albaranes/keep_formato.py      Formato y estadísticas de notas de Keep, con contenido oculto
 src/albaranes/aniwin_lectura.py    Consultas de solo lectura a Aniwin (estado del albarán, serie del año)
+src/albaranes/escritura_aniwin.py  ÚNICO módulo que escribe en Aniwin: añade líneas de texto y deshace
 src/albaranes/diagnostico_estado.py  Diagnóstico de estados y numeración de albaranes
 tests/                    Pruebas con pytest
 examples/                 Notas de ejemplo anonimizadas
@@ -54,6 +55,8 @@ pip install -r requirements.txt
 python -m pytest -q                      # tests
 python -m albaranes.main --dry-run       # simulación, no mueve ni escribe archivos
 python -m albaranes.main --comprobar-aniwin   # Keep -> salida/albaran_NNNN.txt, comprobando el albarán en una copia del .MDB
+python -m albaranes.main --escribir-aniwin    # además añade las líneas en Aniwin (permitir_escritura = si)
+python -m albaranes.main --deshacer A6 NNNN   # quita lo que escribió el programa en ese albarán
 python -m albaranes.backup --verificar   # copia de seguridad del .MDB
 python -m albaranes.comparar_mdb antes.mdb despues.mdb   # qué cambia Aniwin al guardar
 ```

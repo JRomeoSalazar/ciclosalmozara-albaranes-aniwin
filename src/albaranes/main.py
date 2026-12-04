@@ -4,6 +4,8 @@ Uso, desde la carpeta del proyecto:
     python -m albaranes.main --dry-run                 # muestra el resultado, no escribe nada
     python -m albaranes.main                           # escribe salida/albaran_NNNN.txt
     python -m albaranes.main --comprobar-aniwin        # además comprueba en Aniwin (solo lectura)
+    python -m albaranes.main --escribir-aniwin         # además AÑADE las líneas de texto en Aniwin
+    python -m albaranes.main --deshacer A6 NNNN        # quita las líneas que escribió el programa
 
 El origen se elige en config.ini, [origen] tipo:
   - keep_workspace: lee las notas de Google Keep (cuenta de servicio, solo lectura).
@@ -13,7 +15,10 @@ Con Keep, las notas ya procesadas se apuntan en un registro local para no repeti
 solo lectura y no puede marcar ni archivar notas). Las que no se pueden interpretar, o cuyo albarán
 no está pendiente en Aniwin, se guardan en la carpeta de errores con el motivo: nunca se descartan.
 
-Nunca escribe en la base de datos de Aniwin: el usuario B pasa el texto a mano.
+Escritura en Aniwin (--escribir-aniwin): solo añade líneas de TEXTO al final de albaranes
+pendientes, y solo si en config.ini está `permitir_escritura = si`, Aniwin está cerrado y la copia de
+seguridad previa sale bien. Después, B pone en Aniwin el código de cada artículo y el precio de la
+mano de obra, y Aniwin recalcula totales y stock. Detalles en docs/07-escritura-aniwin.md.
 """
 
 import argparse
@@ -50,15 +55,20 @@ def formatear_salida(nota: Nota, ancho: int) -> str:
     ("• Informe técnico: …", "• Recomendaciones: …"). Los artículos se copian tal como los dictó el
     usuario A (con su código si lo dictó); la referencia la pone B a mano en Aniwin.
     """
-    partes = [f"Albarán {nota.numero}", ""]
+    return "\n".join([f"Albarán {nota.numero}", "", *lineas_albaran(nota, ancho)]) + "\n"
+
+
+def lineas_albaran(nota: Nota, ancho: int) -> list[str]:
+    """Las líneas de descripción del albarán, una por línea de Aniwin (ver `formatear_salida`)."""
+    lineas: list[str] = []
     for prefijo, elementos in (
         ("", nota.trabajos),
         ("Informe técnico: ", nota.informe),
         ("Recomendaciones: ", nota.recomendaciones),
     ):
         for elemento in elementos:
-            partes.extend(lineas_de_elemento(prefijo + str(elemento), ancho))
-    return "\n".join(partes) + "\n"
+            lineas.extend(lineas_de_elemento(prefijo + str(elemento), ancho))
+    return lineas
 
 
 def procesar_carpeta(cfg: configparser.ConfigParser, dry_run: bool) -> int:
@@ -116,11 +126,15 @@ def procesar_notas(
     errores: Path,
     dry_run: bool,
     comprobar: Comprobador | None = None,
+    escribir: Callable[[Nota, list[str], str], str] | None = None,
 ) -> tuple[int, int, list[str]]:
     """Procesa las notas de Keep de albarán que no estén en el registro.
 
     Devuelve (correctas, con error, identificadores nuevos para añadir al registro). Las notas cuyo
     albarán no está pendiente en Aniwin van a errores pero NO se registran, para reintentarlas.
+
+    `escribir(nota, líneas, id_nota)`, si se indica, añade las líneas en Aniwin y devuelve un texto
+    para el log. Si falla, la nota no se registra y se reintenta en la próxima ejecución.
     """
     from .keep_formato import elegir_notas, texto_de_nota
 
@@ -160,6 +174,14 @@ def procesar_notas(
                 if destino.exists():
                     log.warning("Ya existía %s: se sobrescribe (¿nota repetida?).", destino.name)
                 destino.write_text(texto, encoding="utf-8")
+                if escribir:
+                    try:
+                        log.info("Escrito en Aniwin: %s", escribir(nota, lineas_albaran(nota, ancho), id_nota))
+                    except Exception as e:  # la escritura se deshace entera (rollback) en `escribir`
+                        correctas -= 1
+                        fallos += 1
+                        reintentar = True
+                        log.error("No se escribió el albarán %s en Aniwin: %s. Se reintentará.", nota.numero, e)
             log.info("Procesada: albarán %s", nota.numero)
         if not reintentar:
             nuevos.append(id_nota)
@@ -194,7 +216,9 @@ def comprobador_aniwin(cfg: configparser.ConfigParser):
     return comprobar, cerrar
 
 
-def procesar_keep(cfg: configparser.ConfigParser, dry_run: bool, comprobar_aniwin: bool) -> int:
+def procesar_keep(
+    cfg: configparser.ConfigParser, dry_run: bool, comprobar_aniwin: bool, escribir_aniwin: bool = False
+) -> int:
     from .keep_prueba import leer_config, listar_notas, obtener_credenciales
 
     ancho = cfg.getint("general", "max_chars_linea", fallback=90)
@@ -208,10 +232,29 @@ def procesar_keep(cfg: configparser.ConfigParser, dry_run: bool, comprobar_aniwi
     archivo, usuario = leer_config(Path(cfg.get("_", "ruta_config")))
     notas = listar_notas(obtener_credenciales(archivo, usuario))
 
-    comprobar, cerrar = comprobador_aniwin(cfg) if comprobar_aniwin else (None, lambda: None)
+    escribir = None
+    if escribir_aniwin and not dry_run:
+        from .aniwin_lectura import estado_albaran, serie_del_anio
+
+        serie = cfg.get("aniwin", "serie", fallback="").strip() or serie_del_anio(date.today().year)
+        conexion = abrir_aniwin_para_escribir(cfg)
+        cursor = conexion.cursor()
+
+        def comprobar(numero: int) -> str | None:
+            estado = estado_albaran(cursor, serie, numero)
+            return None if estado.editable else f"en Aniwin está '{estado.descripcion}' (serie {serie})"
+
+        escribir = escritor_aniwin(conexion, serie, _ruta_escrituras(cfg))
+        cerrar = conexion.close
+    elif comprobar_aniwin or escribir_aniwin:
+        if escribir_aniwin:
+            log.info("Simulación: no se escribe nada en Aniwin.")
+        comprobar, cerrar = comprobador_aniwin(cfg)
+    else:
+        comprobar, cerrar = None, lambda: None
     try:
         correctas, fallos, nuevos = procesar_notas(
-            notas, leer_registro(ruta_registro), ancho, salida, errores, dry_run, comprobar
+            notas, leer_registro(ruta_registro), ancho, salida, errores, dry_run, comprobar, escribir
         )
     finally:
         cerrar()
@@ -226,6 +269,84 @@ def procesar_keep(cfg: configparser.ConfigParser, dry_run: bool, comprobar_aniwi
     return fallos
 
 
+def _ruta_escrituras(cfg: configparser.ConfigParser) -> Path:
+    return Path(cfg.get("salida", "registro_escrituras", fallback="salida/escrituras_aniwin.jsonl"))
+
+
+def abrir_aniwin_para_escribir(cfg: configparser.ConfigParser):
+    """Comprueba las condiciones, hace la copia de seguridad y abre el .MDB para escribir.
+
+    Devuelve la conexión (sin autocommit: cada albarán se confirma o se deshace entero).
+    """
+    import pyodbc
+
+    from .backup import ArchivoEnUso, en_uso, hacer_copia
+    from .esquema_access import DRIVER
+
+    if cfg.get("aniwin", "permitir_escritura", fallback="no").strip().lower() != "si":
+        raise PermissionError("La escritura en Aniwin está desactivada: pon 'permitir_escritura = si' en [aniwin].")
+    mdb = Path(cfg.get("aniwin", "ruta_mdb"))
+    if en_uso(mdb):
+        raise ArchivoEnUso(f"Aniwin está abierto ({mdb.name}): ciérralo en todos los equipos y vuelve a ejecutar.")
+    copia = hacer_copia(mdb, Path(cfg.get("copias", "carpeta_copias")))
+    log.info("Copia de seguridad previa a la escritura: %s", copia)
+    return pyodbc.connect(f"DRIVER={{{DRIVER}}};DBQ={mdb};", autocommit=False)
+
+
+def escritor_aniwin(conexion, serie: str, ruta_registro: Path):
+    """Función que añade las líneas de una nota en Aniwin, confirma y lo apunta en el registro."""
+    import json
+    from datetime import datetime
+
+    from .escritura_aniwin import anadir_lineas
+
+    cursor = conexion.cursor()
+
+    def escribir(nota: Nota, lineas: list[str], id_nota: str) -> str:
+        try:
+            e = anadir_lineas(cursor, serie, nota.numero, lineas)
+            conexion.commit()
+        except Exception:
+            conexion.rollback()
+            raise
+        with ruta_registro.open("a", encoding="utf-8") as f:
+            f.write(json.dumps({
+                "fecha": datetime.now().isoformat(timespec="seconds"), "nota": id_nota, "serie": e.serie,
+                "numero": e.numero, "primera_linea": e.primera_linea, "ultima_linea": e.ultima_linea,
+                "lineas": lineas,
+            }, ensure_ascii=False) + "\n")
+        return f"albarán {e.serie} {e.numero}, líneas {e.primera_linea} a {e.ultima_linea}"
+
+    return escribir
+
+
+def deshacer_escritura(cfg: configparser.ConfigParser, serie: str, numero: int) -> int:
+    """Quita la última escritura del programa en un albarán (solo las líneas que B no haya cambiado)."""
+    import json
+
+    from .escritura_aniwin import Escritura, deshacer
+
+    ruta = _ruta_escrituras(cfg)
+    entradas = [json.loads(l) for l in ruta.read_text(encoding="utf-8").splitlines() if l.strip()] if ruta.exists() else []
+    entradas = [e for e in entradas if e["serie"] == serie and e["numero"] == numero]
+    if not entradas:
+        log.error("No hay ninguna escritura del programa en el albarán %s %s.", serie, numero)
+        return 1
+    ultima = entradas[-1]
+    conexion = abrir_aniwin_para_escribir(cfg)
+    try:
+        escritura = Escritura(serie, numero, ultima["primera_linea"], ultima["ultima_linea"])
+        borradas, conservadas = deshacer(conexion.cursor(), escritura, ultima["lineas"])
+        conexion.commit()
+    except Exception:
+        conexion.rollback()
+        raise
+    finally:
+        conexion.close()
+    log.info("Albarán %s %s: %s líneas quitadas, %s conservadas (B las había cambiado).", serie, numero, borradas, conservadas)
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--config", default="config.ini")
@@ -235,6 +356,12 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="Comprueba en una copia del .MDB (solo lectura) que cada albarán existe y está pendiente.",
     )
+    p.add_argument(
+        "--escribir-aniwin",
+        action="store_true",
+        help="Añade las líneas de texto en Aniwin (requiere permitir_escritura = si y Aniwin cerrado).",
+    )
+    p.add_argument("--deshacer", nargs=2, metavar=("SERIE", "NUMERO"), help="Quita la última escritura del programa en ese albarán.")
     args = p.parse_args(argv)
 
     cfg = configparser.ConfigParser(interpolation=None)
@@ -253,9 +380,19 @@ def main(argv: list[str] | None = None) -> int:
     logging.getLogger("googleapiclient.discovery_cache").setLevel(logging.ERROR)
 
     cfg["_"] = {"ruta_config": args.config}
+    if args.deshacer:
+        try:
+            return deshacer_escritura(cfg, args.deshacer[0], int(args.deshacer[1]))
+        except Exception as e:
+            log.error("No se pudo deshacer: %s", e)
+            return 1
     tipo = cfg.get("origen", "tipo", fallback="carpeta")
     if tipo == "keep_workspace":
-        return 1 if procesar_keep(cfg, args.dry_run, args.comprobar_aniwin) else 0
+        try:
+            return 1 if procesar_keep(cfg, args.dry_run, args.comprobar_aniwin, args.escribir_aniwin) else 0
+        except Exception as e:  # p. ej. Aniwin abierto, escritura no permitida o copia fallida
+            log.error("No se ha procesado nada: %s", e)
+            return 3 if type(e).__name__ == "ArchivoEnUso" else 1
     if tipo == "carpeta":
         return 1 if procesar_carpeta(cfg, args.dry_run) else 0
     log.error("Origen '%s' no implementado. Usa keep_workspace o carpeta.", tipo)

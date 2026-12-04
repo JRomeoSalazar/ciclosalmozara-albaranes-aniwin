@@ -53,3 +53,26 @@ def test_leer_registro(tmp_path):
     assert leer_registro(ruta) == set()
     ruta.write_text("notes/a\n\nnotes/b\n", encoding="utf-8")
     assert leer_registro(ruta) == {"notes/a", "notes/b"}
+
+
+def test_escribe_en_aniwin_las_mismas_lineas_del_archivo(tmp_path):
+    escritas = []
+
+    def escribir(nota, lineas, id_nota):
+        escritas.append((nota.numero, lineas, id_nota))
+        return "ok"
+
+    correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, escribir=escribir)
+    assert (correctas, fallos, nuevos) == (1, 0, ["notes/a"])
+    numero, lineas, id_nota = escritas[0]
+    assert (numero, id_nota) == (1, "notes/a")
+    archivo = (tmp_path / "albaran_1.txt").read_text(encoding="utf-8").splitlines()
+    assert archivo[2:] == lineas  # el archivo es "Albarán N", línea en blanco y las mismas líneas
+
+
+def test_si_falla_la_escritura_se_reintenta(tmp_path):
+    def escribir(nota, lineas, id_nota):
+        raise RuntimeError("base de datos bloqueada")
+
+    correctas, fallos, nuevos = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, escribir=escribir)
+    assert (correctas, fallos, nuevos) == (0, 1, [])

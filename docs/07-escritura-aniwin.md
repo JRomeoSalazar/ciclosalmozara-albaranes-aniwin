@@ -1,6 +1,6 @@
-# Escritura en la base de datos de Aniwin (planificación, sin implementar)
+# Escritura en la base de datos de Aniwin
 
-**Estado:** solo planificación. La regla 1 del proyecto (**nunca escribir en el `.MDB`**) sigue vigente hasta completar los pasos 1 a 4. Duda 17 en [02-aspectos-abiertos](02-aspectos-abiertos.md).
+**Estado (04/12/2026):** implementada en `src/albaranes/escritura_aniwin.py` y `main.py --escribir-aniwin`, limitada a añadir líneas de texto. Probada con tests sobre una base de datos simulada; **falta probarla sobre una copia del `.MDB`** y que B la abra en Aniwin. Regla 1 del proyecto actualizada con el usuario.
 
 ## Por qué hay que ir con cuidado
 
@@ -39,6 +39,10 @@ Aniwin cambió **5 tablas** al guardar una sola línea:
 
 Conclusión: **escribir líneas de artículo desde el programa queda descartado**. Habría que reproducir a mano los cálculos de Aniwin en 4 tablas más, y un error descuadraría stock, totales o el riesgo del cliente.
 
+### Prueba 3 (04/12/2026): B pone el código de artículo en dos líneas de texto ya existentes
+
+Aniwin cambió las mismas 5 tablas que en la prueba 1: rellena código, almacén, cantidad, precio, IVA, precio de compra y margen de la línea, **sustituye la descripción por la del artículo**, recalcula los totales del albarán, el stock del artículo y del almacén (creando la fila de almacén si no existía) y el riesgo del cliente. Conclusión: el programa puede escribir **todo** como texto, también "Trabajos y recambios", y B convierte en artículo las líneas que lo sean.
+
 ### Prueba 2 (04/12/2026): añadir dos líneas de TEXTO (sin código, cantidad 0, precio 0) a un albarán pendiente vacío
 
 Aniwin cambió **solo 2 tablas**:
@@ -55,7 +59,25 @@ Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl`
 - Si Aniwin muestra bien unas líneas que no ha escrito él (hay que probarlo abriendo en Aniwin una copia escrita por el programa).
 - Si, sobre una línea de texto ya escrita, B puede poner después el código de artículo y Aniwin recalcula precio, totales y stock como en la prueba 1.
 
-## Condiciones de la escritura (cuando se implemente)
+## Cómo funciona
+
+1. `python -m albaranes.main --escribir-aniwin` (con `--dry-run` no escribe nada).
+2. Comprueba `permitir_escritura = si` y que Aniwin está cerrado (no existe el `.ldb`); si no, no hace nada.
+3. Hace una copia de seguridad del `.MDB` en `carpeta_copias`.
+4. Para cada nota nueva: comprueba que el albarán está pendiente, añade sus líneas detrás de la última (`MAX(lal_linea) + 1`) con los valores que pone Aniwin en una línea de texto, y confirma. Si algo falla, se deshace ese albarán entero y la nota se reintenta en la siguiente ejecución.
+5. Apunta cada escritura en `salida\escrituras_aniwin.jsonl`. `--deshacer SERIE NUMERO` quita la última escritura de ese albarán, salvo las líneas que B ya haya convertido en artículo o cambiado.
+6. B abre el albarán, pone el código en las líneas de artículo y el precio en la de mano de obra; Aniwin recalcula.
+
+Supuestos sin confirmar: `lal_repre` se copia de `cal_repre` de la cabecera (coincide en las dos pruebas) y no se actualiza `cal_usuario`.
+
+## Cómo probarlo por primera vez (sobre una COPIA)
+
+1. Copia el `.MDB` real a otra carpeta y pon esa ruta en `ruta_mdb`; `permitir_escritura = si`.
+2. Ejecuta `python -m albaranes.main --escribir-aniwin`.
+3. Que B abra **la copia** con Aniwin (o con Access, si Aniwin no puede abrir otra ruta) y revise el albarán: que las líneas aparecen en orden, que se pueden editar y convertir en artículo, y que el albarán se imprime bien.
+4. Solo entonces, apuntar `ruta_mdb` al archivo real.
+
+## Condiciones de la escritura
 
 - Solo con Aniwin **cerrado** en todos los equipos (sin `.ldb`).
 - **Copia de seguridad justo antes**, verificada.
