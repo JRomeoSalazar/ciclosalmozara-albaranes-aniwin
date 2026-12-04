@@ -3,7 +3,7 @@ from pathlib import Path
 import pytest
 
 from albaranes.main import formatear_salida, lineas_de_elemento
-from albaranes.parser import Elemento, NotaInvalida, interpretar, leer_cabecera
+from albaranes.parser import Elemento, NotaInvalida, es_continuacion, interpretar, leer_cabecera
 
 EJEMPLO = Path(__file__).parent.parent / "examples" / "nota_ejemplo.txt"
 
@@ -75,3 +75,22 @@ def test_concepto_largo_sigue_sangrado_sin_pasar_de_90():
     lineas = lineas_de_elemento("palabra " * 30, 90)
     assert lineas[0].startswith("• ") and all(l.startswith("  ") for l in lineas[1:])
     assert len(lineas) > 1 and max(len(l) for l in lineas) <= 90
+
+
+def test_une_frase_partida_en_dos_vinetas():
+    texto = (
+        "Albarán: 7\n\nTrabajos y recambios\n• Ajuste\n\nInforme técnico\n"
+        "• Revisión de frenos.\n\n• Sustitución de sirga y colocación de\n\n• terminales. Montaje de cubierta.\n"
+    )
+    n = interpretar(texto)
+    assert [e.texto for e in n.informe] == [
+        "Revisión de frenos.",
+        "Sustitución de sirga y colocación de terminales. Montaje de cubierta.",
+    ]
+
+
+def test_es_continuacion():
+    assert es_continuacion("colocación de", "terminales")
+    assert not es_continuacion("Fin de frase.", "terminales")
+    assert not es_continuacion("Cable de cambio", "2 terminales")
+    assert not es_continuacion("Cable de cambio", "Cubierta")

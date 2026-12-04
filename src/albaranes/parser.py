@@ -82,12 +82,23 @@ def clasificar_titulo(titulo: str) -> str | None:
     return None
 
 
+def es_continuacion(anterior: str, siguiente: str) -> bool:
+    """True si `siguiente` parece la continuación de una frase cortada en `anterior`.
+
+    En notas antiguas, Gemini partía una frase larga en dos viñetas ("• … colocación de" y
+    "• terminales de …"). Se considera continuación si la anterior no acaba en signo de cierre
+    (. : ; ! ? ") y la siguiente empieza en minúscula.
+    """
+    return bool(anterior) and bool(siguiente) and anterior[-1] not in '.:;!?")' and siguiente[0].islower()
+
+
 def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
     """Separa el cuerpo en (cabecera, [(título, [elementos])]).
 
     Un título es una línea sin viñeta, precedida de una línea en blanco (o del inicio) y seguida
     del primer elemento con viñeta '• '. Un elemento puede ocupar varias líneas: las líneas
-    siguientes, sin viñeta y sin línea en blanco de por medio, se unen con un espacio.
+    siguientes, sin viñeta y sin línea en blanco de por medio, se unen con un espacio. También se
+    une una viñeta que continúa una frase cortada (ver `es_continuacion`).
     """
     lineas = [l.rstrip() for l in texto.splitlines()]
     n = len(lineas)
@@ -117,7 +128,12 @@ def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
         elif not secciones:
             cabecera.append(s)
         elif s.startswith("•"):
-            secciones[-1][1].append(s.lstrip("• ").strip())
+            texto_item = s.lstrip("• ").strip()
+            previos = secciones[-1][1]
+            if previos and es_continuacion(previos[-1], texto_item):
+                previos[-1] += " " + texto_item
+            else:
+                previos.append(texto_item)
         elif secciones[-1][1] and lineas[i - 1].strip():
             secciones[-1][1][-1] += " " + s
         else:

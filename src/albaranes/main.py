@@ -240,6 +240,8 @@ def main(argv: list[str] | None = None) -> int:
         format="%(asctime)s %(levelname)s %(message)s",
         handlers=[logging.FileHandler(log_dir / "albaranes.log", encoding="utf-8"), logging.StreamHandler()],
     )
+    # Mensaje informativo de la librería de Google sin importancia ("file_cache is only supported…").
+    logging.getLogger("googleapiclient.discovery_cache").setLevel(logging.ERROR)
 
     cfg["_"] = {"ruta_config": args.config}
     tipo = cfg.get("origen", "tipo", fallback="carpeta")
