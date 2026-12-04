@@ -20,17 +20,18 @@ log = logging.getLogger("albaranes")
 
 
 def formatear_salida(nota: Nota, ancho: int) -> str:
-    """Texto listo para pegar en la descripción de Aniwin."""
-    partes = [f"Albarán {nota.numero} - {nota.cliente}"]
-    for titulo, contenido in (
-        ("REPUESTOS", nota.repuestos),
-        ("TRABAJOS REALIZADOS", nota.trabajos),
+    """Texto listo para pegar en la descripción de Aniwin: cada concepto ajustado a `ancho` caracteres."""
+    partes = [f"Albarán {nota.numero}"]
+    for titulo, elementos in (
+        ("TRABAJOS Y RECAMBIOS", nota.trabajos),
+        ("INFORME TÉCNICO", nota.informe),
         ("RECOMENDACIONES", nota.recomendaciones),
     ):
-        if contenido:
+        if elementos:
             partes.append("")
             partes.append(f"{titulo}:")
-            partes.extend(ajustar(contenido, ancho))
+            for elemento in elementos:
+                partes.extend(ajustar(str(elemento), ancho))
     return "\n".join(partes) + "\n"
 
 

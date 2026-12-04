@@ -34,6 +34,7 @@ from pathlib import Path
 from collections import Counter
 
 from .aniwin_lectura import normalizar
+from .parser import clasificar_titulo, partir_secciones
 from .keep_prueba import leer_config, listar_notas, obtener_credenciales
 
 RE_ETIQUETA = re.compile(r"(^|\|[ \t]*)([^\W\d_][^\n:|]{0,28}):", re.MULTILINE)
@@ -108,64 +109,6 @@ def elegir_notas(notas: list[dict], cuantas: int) -> list[dict]:
     ]
     candidatas.sort(key=lambda n: n.get("updateTime") or n.get("createTime") or "", reverse=True)
     return candidatas[:cuantas]
-
-
-def clasificar_titulo(titulo: str) -> str | None:
-    """Tipo de sección según las palabras del título, sea cual sea la variante que escriba Gemini.
-
-    Devuelve "trabajos" (trabajos y repuestos/recambios), "informe", "recomendaciones" o None.
-    """
-    t = normalizar(titulo)
-    if "recomend" in t:
-        return "recomendaciones"
-    if "informe" in t or "tecnic" in t:
-        return "informe"
-    if any(p in t for p in ("trabajo", "recambio", "repuesto", "detalle", "material")):
-        return "trabajos"
-    return None
-
-
-def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
-    """Separa el cuerpo en (cabecera, [(título, [elementos])]).
-
-    Un título es una línea sin viñeta, precedida de una línea en blanco (o del inicio) y seguida
-    del primer elemento con viñeta '• '. Un elemento puede ocupar varias líneas: las líneas
-    siguientes, sin viñeta y sin línea en blanco de por medio, se unen con un espacio.
-    """
-    lineas = [l.rstrip() for l in texto.splitlines()]
-    n = len(lineas)
-
-    def siguiente_no_vacia(i: int) -> str:
-        for j in range(i + 1, n):
-            if lineas[j].strip():
-                return lineas[j].strip()
-        return ""
-
-    cabecera: list[str] = []
-    secciones: list[tuple[str, list[str]]] = []
-    for i, linea in enumerate(lineas):
-        s = linea.strip()
-        if not s:
-            continue
-        anterior_vacia = i == 0 or not lineas[i - 1].strip()
-        es_titulo = (
-            not s.startswith("•")
-            and anterior_vacia
-            and siguiente_no_vacia(i).startswith("•")
-            and len(s.split()) <= 8
-            and not any(c.isdigit() for c in s)
-        )
-        if es_titulo:
-            secciones.append((s.rstrip(":"), []))
-        elif not secciones:
-            cabecera.append(s)
-        elif s.startswith("•"):
-            secciones[-1][1].append(s.lstrip("• ").strip())
-        elif secciones[-1][1] and lineas[i - 1].strip():
-            secciones[-1][1][-1] += " " + s
-        else:
-            secciones[-1][1].append(s)
-    return " ".join(cabecera), secciones
 
 
 TITULOS_PROTOCOLO = ("Trabajos y recambios", "Informe técnico", "Recomendaciones")

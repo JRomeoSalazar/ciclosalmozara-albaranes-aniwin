@@ -1,13 +1,19 @@
-Albarán XXXX - Nombre cliente
-Fecha: 29/09/2026 | Hora: 09:30 | Albarán Nº: XXXX
-Cliente: Nombre cliente
-Vehículo: Rueda trasera suelta (Bicicleta eléctrica)
+Fecha: 29/09/2026 Hora: 09:30 Albarán: 1 Cliente: Nombre Vehículo: Bicicleta eléctrica de ejemplo / Negra / 29"
 
-Repuestos:
-Cubierta de ejemplo 1 unidad. Líquido tubeless de ejemplo 1 dosis.
+Trabajos y recambios
+• Cubierta de ejemplo 700x35
 
-Trabajos realizados:
-Cambio de cubierta y tubelizado de rueda trasera de bicicleta eléctrica con dosis de líquido tubeless. Revisión de presión y comprobación de estanqueidad.
+• 1 dosis de líquido tubeless de ejemplo [CODIGO01]
 
-Recomendaciones:
-Revisar la presión cada dos semanas y reponer el líquido a los seis meses.
+• Cambio de cubierta y tubelizado de la rueda trasera, con revisión de la presión y comprobación
+de estanqueidad
+
+Informe técnico
+• Se sustituye la cubierta trasera por desgaste y se tubeliza la rueda.
+
+• Se comprueba la estanqueidad tras 10 minutos.
+
+Recomendaciones
+• Revisar la presión cada dos semanas.
+
+• Reponer el líquido tubeless a los seis meses.

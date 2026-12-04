@@ -55,6 +55,7 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 
 - El protocolo de Gemini pasa a ser una habilidad llamada `crear-albaran`, con títulos de sección fijos (`Trabajos y recambios`, `Informe técnico`, `Recomendaciones`), viñetas `• `, códigos de artículo entre corchetes, solo el nombre de pila y como máximo 100 caracteres por línea (un concepto largo sigue en la línea siguiente sin viñeta).
 - Primera prueba: la API devolvió 3 notas de albarán. Los títulos `Informe técnico` y `Recomendaciones` aparecen en 2 notas; una nota tiene solo 2 secciones y otra no tiene campo Cliente. Hay 4 elementos de más de 90 caracteres, que el programa partirá en varias líneas de Aniwin.
+- Detalle (04/12/2026): la nota de prueba de la habilidad cumple el formato al completo (3 títulos exactos y los 5 campos de cabecera). Otra nota del 03/12 usa un título antiguo para trabajos, pero se interpreta bien. Una tercera nota no tiene cabecera: irá a la carpeta de errores.
 
 ## Albarán en Aniwin
 

@@ -2,29 +2,68 @@ from pathlib import Path
 
 import pytest
 
-from albaranes.parser import NotaInvalida, interpretar
+from albaranes.main import formatear_salida
+from albaranes.parser import Elemento, NotaInvalida, interpretar, leer_cabecera
 
 EJEMPLO = Path(__file__).parent.parent / "examples" / "nota_ejemplo.txt"
 
 
 def test_nota_de_ejemplo():
     n = interpretar(EJEMPLO.read_text(encoding="utf-8"))
-    assert n.numero == "XXXX"
-    assert n.cliente == "Nombre cliente"
-    assert n.fecha == "29/09/2026"
-    assert n.hora == "09:30"
-    assert "Bicicleta eléctrica" in n.vehiculo
-    assert n.repuestos.startswith("Cubierta")
-    assert n.trabajos.startswith("Cambio de cubierta")
-    assert n.recomendaciones.startswith("Revisar la presión")
+    assert n.numero == 1
+    assert n.cliente == "Nombre"
+    assert (n.fecha, n.hora) == ("29/09/2026", "09:30")
+    assert n.vehiculo.startswith("Bicicleta eléctrica de ejemplo")
+    assert len(n.trabajos) == 3 and len(n.informe) == 2 and len(n.recomendaciones) == 2
+    assert n.trabajos[1] == Elemento("1 dosis de líquido tubeless de ejemplo", "CODIGO01")
+    assert n.trabajos[2].texto.endswith("comprobación de estanqueidad")  # línea partida unida
     assert n.avisos == []
 
 
-def test_sin_numero_es_invalida():
-    with pytest.raises(NotaInvalida):
-        interpretar("Cliente: Alguien\nTrabajos realizados:\nAlgo")
+def test_cabecera_antigua_con_barras_y_albaran_n():
+    campos = leer_cabecera("Fecha: 01/01/2026 | Hora: 10:00 | Albarán Nº: 7 | Cliente: [Ana]")
+    assert campos == {"fecha": "01/01/2026", "hora": "10:00", "albaran": "7", "cliente": "[Ana]"}
 
 
-def test_sin_trabajos_genera_aviso():
-    n = interpretar("Albarán 1 - Cliente de prueba\n")
-    assert "No hay sección de trabajos realizados." in n.avisos
+def test_titulos_antiguos_y_cliente_entre_corchetes():
+    texto = (
+        "Fecha: 01/01/2026 Hora: 10:00 Albarán: 7 Cliente: [Ana] Vehículo: Bici\n\n"
+        "DETALLE DE TRABAJOS Y RECAMBIOS\n• Ajuste de frenos\n\n"
+        "INFORME TÉCNICO\n• Pastillas al 50 %.\n"
+    )
+    n = interpretar(texto)
+    assert n.cliente == "Ana" and n.trabajos == [Elemento("Ajuste de frenos")]
+    assert n.avisos == ["No hay sección de recomendaciones."]
+
+
+def test_sin_cabecera_es_invalida():
+    with pytest.raises(NotaInvalida, match="número de albarán"):
+        interpretar("Trabajos y recambios\n• Algo\n\nRepuestos\n• Otra cosa")
+
+
+def test_numero_no_numerico_es_invalido():
+    with pytest.raises(NotaInvalida, match="no es un número"):
+        interpretar("Fecha: 01/01/2026 Albarán: XXXX\n\nTrabajos y recambios\n• Algo")
+
+
+def test_sin_trabajos_es_invalida():
+    with pytest.raises(NotaInvalida, match="trabajos"):
+        interpretar("Fecha: 01/01/2026 Albarán: 7\n\nRecomendaciones\n• Algo")
+
+
+def test_seccion_desconocida_y_repetida_generan_avisos():
+    texto = (
+        "Albarán: 7\n\nTrabajos y recambios\n• Uno\n\nOtra cosa\n• Dos\n\nTrabajos y repuestos\n• Tres\n"
+    )
+    n = interpretar(texto)
+    assert [e.texto for e in n.trabajos] == ["Uno", "Tres"]
+    assert any("no reconocida" in a for a in n.avisos)
+    assert any("repetida" in a for a in n.avisos)
+
+
+def test_salida_ajusta_cada_concepto_a_90():
+    n = interpretar(EJEMPLO.read_text(encoding="utf-8"))
+    texto = formatear_salida(n, 90)
+    assert texto.startswith("Albarán 1\n\nTRABAJOS Y RECAMBIOS:")
+    assert "1 dosis de líquido tubeless de ejemplo [CODIGO01]" in texto
+    assert max(len(l) for l in texto.splitlines()) <= 90

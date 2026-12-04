@@ -1,37 +1,38 @@
-"""Extracción de datos de una nota de albarán.
+"""Extracción de datos de una nota de albarán creada por la habilidad `crear-albaran` de Gemini.
 
-El formato real de la nota completa NO está confirmado (ver docs/02-aspectos-abiertos.md).
-Este parser asume, a partir de lo visto en captura:
+Formato esperado (confirmado el 04/12/2026, ver docs/01-hechos-confirmados.md):
 
-    Albarán XXXX - Nombre cliente
-    Fecha: DD/MM/AAAA | Hora: HH:MM | Albarán Nº: XXXX
-    Cliente: Nombre cliente
-    Vehículo: ...
+    Fecha: DD/MM/AAAA Hora: HH:MM Albarán: NNNN Cliente: Nombre Vehículo: modelo / color / tipo
 
-    Repuestos:
-    ...
-    Trabajos realizados:
-    ...
-    Recomendaciones:
-    ...
+    Trabajos y recambios
+    • concepto [CÓDIGO opcional]
+
+    • concepto largo que sigue
+    en la línea siguiente sin viñeta
+
+    Informe técnico
+    • ...
+
+    Recomendaciones
+    • ...
+
+El parser es tolerante con notas antiguas: acepta '|' entre los campos de la cabecera, "Albarán Nº:"
+y las variantes de título de sección ("DETALLE DE TRABAJOS Y RECAMBIOS", "Trabajos y repuestos"...),
+porque clasifica cada sección por palabras clave. Lo que no se pueda interpretar lanza `NotaInvalida`
+y la nota va a la carpeta de errores (nunca se descarta).
 """
 
+from __future__ import annotations
+
 import re
+import unicodedata
 from dataclasses import dataclass, field
 
-SECCIONES = {
-    "repuestos": "repuestos",
-    "trabajos realizados": "trabajos",
-    "trabajos": "trabajos",
-    "recomendaciones": "recomendaciones",
-}
+TIPOS = ("trabajos", "informe", "recomendaciones")
 
-RE_TITULO = re.compile(r"^\s*Albar[aá]n\s+(?P<num>\S+)\s*-\s*(?P<cliente>.+?)\s*$", re.IGNORECASE)
-RE_FECHA = re.compile(r"Fecha:\s*(?P<fecha>\d{1,2}/\d{1,2}/\d{4})", re.IGNORECASE)
-RE_HORA = re.compile(r"Hora:\s*(?P<hora>\d{1,2}:\d{2})", re.IGNORECASE)
-RE_NUM = re.compile(r"Albar[aá]n\s*N[º°o]?\s*:\s*(?P<num>[\w.-]+)", re.IGNORECASE)
-RE_CAMPO = re.compile(r"^\s*(?P<campo>Cliente|Veh[ií]culo)\s*:\s*(?P<valor>.*)$", re.IGNORECASE)
-RE_SECCION = re.compile(r"^\s*(?P<nombre>[A-Za-zÁÉÍÓÚáéíóúñÑ ]+?)\s*:\s*(?P<resto>.*)$")
+# Campos de la cabecera, en el orden en que los escribe Gemini. "Albarán Nº" también se acepta.
+RE_CAMPO = re.compile(r"(Fecha|Hora|Albar[aá]n(?:\s*N[º°o])?|Cliente|Veh[ií]culo)\s*:", re.IGNORECASE)
+RE_CODIGO = re.compile(r"\s*\[([^\[\]]+)\]\s*$")
 
 
 class NotaInvalida(ValueError):
@@ -39,72 +40,152 @@ class NotaInvalida(ValueError):
 
 
 @dataclass
+class Elemento:
+    """Un concepto de una sección. `codigo` es el código de artículo dictado entre corchetes, si lo hay."""
+
+    texto: str
+    codigo: str = ""
+
+    def __str__(self) -> str:
+        return f"{self.texto} [{self.codigo}]" if self.codigo else self.texto
+
+
+@dataclass
 class Nota:
-    numero: str
-    cliente: str
+    numero: int
+    cliente: str = ""
     fecha: str = ""
     hora: str = ""
     vehiculo: str = ""
-    repuestos: str = ""
-    trabajos: str = ""
-    recomendaciones: str = ""
+    trabajos: list[Elemento] = field(default_factory=list)
+    informe: list[Elemento] = field(default_factory=list)
+    recomendaciones: list[Elemento] = field(default_factory=list)
     avisos: list[str] = field(default_factory=list)
 
 
+def _sin_tildes(texto: str) -> str:
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
+
+
+def clasificar_titulo(titulo: str) -> str | None:
+    """Tipo de sección según las palabras del título, sea cual sea la variante que escriba Gemini.
+
+    Devuelve "trabajos" (trabajos y repuestos/recambios), "informe", "recomendaciones" o None.
+    """
+    t = _sin_tildes(titulo)
+    if "recomend" in t:
+        return "recomendaciones"
+    if "informe" in t or "tecnic" in t:
+        return "informe"
+    if any(p in t for p in ("trabajo", "recambio", "repuesto", "detalle", "material")):
+        return "trabajos"
+    return None
+
+
+def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
+    """Separa el cuerpo en (cabecera, [(título, [elementos])]).
+
+    Un título es una línea sin viñeta, precedida de una línea en blanco (o del inicio) y seguida
+    del primer elemento con viñeta '• '. Un elemento puede ocupar varias líneas: las líneas
+    siguientes, sin viñeta y sin línea en blanco de por medio, se unen con un espacio.
+    """
+    lineas = [l.rstrip() for l in texto.splitlines()]
+    n = len(lineas)
+
+    def siguiente_no_vacia(i: int) -> str:
+        for j in range(i + 1, n):
+            if lineas[j].strip():
+                return lineas[j].strip()
+        return ""
+
+    cabecera: list[str] = []
+    secciones: list[tuple[str, list[str]]] = []
+    for i, linea in enumerate(lineas):
+        s = linea.strip()
+        if not s:
+            continue
+        anterior_vacia = i == 0 or not lineas[i - 1].strip()
+        es_titulo = (
+            not s.startswith("•")
+            and anterior_vacia
+            and siguiente_no_vacia(i).startswith("•")
+            and len(s.split()) <= 8
+            and not any(c.isdigit() for c in s)
+        )
+        if es_titulo:
+            secciones.append((s.rstrip(":"), []))
+        elif not secciones:
+            cabecera.append(s)
+        elif s.startswith("•"):
+            secciones[-1][1].append(s.lstrip("• ").strip())
+        elif secciones[-1][1] and lineas[i - 1].strip():
+            secciones[-1][1][-1] += " " + s
+        else:
+            secciones[-1][1].append(s)
+    return " ".join(cabecera), secciones
+
+
+def leer_cabecera(cabecera: str) -> dict[str, str]:
+    """Campos de la cabecera: {"fecha", "hora", "albaran", "cliente", "vehiculo"} (los que haya).
+
+    El valor de cada campo es el texto hasta el siguiente campo. Se quitan los '|' de notas antiguas.
+    """
+    marcas = list(RE_CAMPO.finditer(cabecera))
+    campos: dict[str, str] = {}
+    for k, m in enumerate(marcas):
+        fin = marcas[k + 1].start() if k + 1 < len(marcas) else len(cabecera)
+        clave = _sin_tildes(m.group(1)).split()[0].replace("nº", "")
+        clave = {"albaran": "albaran", "vehiculo": "vehiculo"}.get(clave, clave)
+        campos.setdefault(clave, cabecera[m.end():fin].strip(" |"))
+    return campos
+
+
+def _elemento(texto: str) -> Elemento:
+    m = RE_CODIGO.search(texto)
+    if m:
+        return Elemento(texto[: m.start()].strip(), m.group(1).strip())
+    return Elemento(texto.strip())
+
+
 def interpretar(texto: str) -> Nota:
-    """Convierte el texto de una nota en una `Nota`. Lanza `NotaInvalida` si falta el nº de albarán."""
-    numero = ""
-    cliente = ""
-    fecha = hora = vehiculo = ""
-    secciones: dict[str, list[str]] = {"repuestos": [], "trabajos": [], "recomendaciones": []}
-    actual: str | None = None
+    """Convierte el cuerpo de una nota en una `Nota`.
 
-    for linea in texto.splitlines():
-        m = RE_TITULO.match(linea)
-        if m and not numero:
-            numero, cliente = m["num"], m["cliente"]
-            continue
+    Lanza `NotaInvalida` si falta el nº de albarán, si no es un número o si no hay sección de trabajos
+    y recambios. Lo dudoso pero aprovechable se anota en `avisos` para que lo revise el usuario B.
+    """
+    cabecera, secciones = partir_secciones(texto)
+    campos = leer_cabecera(cabecera)
 
-        if (m := RE_FECHA.search(linea)):
-            fecha = m["fecha"]
-            if (h := RE_HORA.search(linea)):
-                hora = h["hora"]
-            if (n := RE_NUM.search(linea)):
-                numero = n["num"]
-            continue
-
-        if (m := RE_CAMPO.match(linea)):
-            if m["campo"].lower() == "cliente":
-                cliente = m["valor"].strip() or cliente
-            else:
-                vehiculo = m["valor"].strip()
-            continue
-
-        m = RE_SECCION.match(linea)
-        if m and m["nombre"].strip().lower() in SECCIONES:
-            actual = SECCIONES[m["nombre"].strip().lower()]
-            if m["resto"].strip():
-                secciones[actual].append(m["resto"].strip())
-            continue
-
-        if actual and linea.strip():
-            secciones[actual].append(linea.strip())
-
-    if not numero:
-        raise NotaInvalida("No se encuentra el número de albarán.")
+    valor = campos.get("albaran", "")
+    if not valor:
+        raise NotaInvalida("No se encuentra el número de albarán en la cabecera.")
+    if not valor.isdigit():
+        raise NotaInvalida(f"El número de albarán no es un número: {valor!r}.")
 
     nota = Nota(
-        numero=numero,
-        cliente=cliente,
-        fecha=fecha,
-        hora=hora,
-        vehiculo=vehiculo,
-        repuestos=" ".join(secciones["repuestos"]),
-        trabajos=" ".join(secciones["trabajos"]),
-        recomendaciones=" ".join(secciones["recomendaciones"]),
+        numero=int(valor),
+        cliente=campos.get("cliente", "").strip("[] "),
+        fecha=campos.get("fecha", ""),
+        hora=campos.get("hora", ""),
+        vehiculo=campos.get("vehiculo", ""),
     )
-    if not cliente:
-        nota.avisos.append("Falta el cliente.")
+
+    vistos: set[str] = set()
+    for titulo, elementos in secciones:
+        tipo = clasificar_titulo(titulo)
+        if tipo is None:
+            nota.avisos.append(f"Sección no reconocida: {titulo!r}. No se ha pasado.")
+            continue
+        if tipo in vistos:
+            nota.avisos.append(f"Sección repetida ({tipo}): se han unido sus elementos.")
+        vistos.add(tipo)
+        getattr(nota, tipo).extend(_elemento(e) for e in elementos if e.strip())
+
     if not nota.trabajos:
-        nota.avisos.append("No hay sección de trabajos realizados.")
+        raise NotaInvalida("No hay sección de trabajos y recambios.")
+    for tipo in ("informe", "recomendaciones"):
+        if not getattr(nota, tipo):
+            nota.avisos.append(f"No hay sección de {'informe técnico' if tipo == 'informe' else tipo}.")
+    if not nota.cliente:
+        nota.avisos.append("Falta el cliente en la cabecera (el albarán ya lo tiene en Aniwin).")
     return nota

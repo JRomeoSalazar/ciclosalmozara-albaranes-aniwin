@@ -29,7 +29,7 @@ Antes de cambiar nada, leer:
 - Cada línea de descripción de Aniwin admite **90 caracteres** (`max_chars_linea` en la configuración).
 - Cabecera de albaranes de cliente en `caalcl` y líneas en `lialcl` (clave: serie + nº + línea). `caalpr` es de proveedor y está vacía. Clientes en `cliente`, artículos en `articu`. Mapa completo en `docs/01-hechos-confirmados.md`.
 - El archivo `esquema_aniwin.txt` (estructura exportada) no se sube al repositorio.
-- El formato de la nota completa de Keep **no está confirmado**; `parser.py` asume etiquetas `Repuestos:`, `Trabajos realizados:` y `Recomendaciones:`.
+- Las notas las crea la habilidad `crear-albaran` de Gemini: cabecera en una línea (`Fecha: … Hora: … Albarán: … Cliente: … Vehículo: …`) y tres secciones (`Trabajos y recambios`, `Informe técnico`, `Recomendaciones`) con viñetas `• ` y códigos de artículo opcionales entre corchetes. `parser.py` clasifica las secciones por palabras clave para tolerar notas antiguas.
 
 ## Estructura
 
@@ -38,6 +38,9 @@ src/albaranes/parser.py   Extrae datos de la nota
 src/albaranes/wrap.py     Ajusta texto a 90 caracteres
 src/albaranes/backup.py   Copias del .MDB (con comprobación de archivo en uso)
 src/albaranes/main.py     Ejecución principal (origen provisional: carpeta de .txt)
+src/albaranes/keep_formato.py      Formato y estadísticas de notas de Keep, con contenido oculto
+src/albaranes/aniwin_lectura.py    Consultas de solo lectura a Aniwin (estado, clientes, artículos)
+src/albaranes/diagnostico_estado.py  Diagnóstico de estados y numeración de albaranes
 tests/                    Pruebas con pytest
 examples/                 Notas de ejemplo anonimizadas
 ```

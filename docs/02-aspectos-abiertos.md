@@ -8,7 +8,7 @@
 | 1b | ~~¿Con qué cuenta dicta el usuario A a Gemini?~~ **Decidido:** el usuario A dictará con la misma cuenta Starter con la que se accede a la API. **Falta comprobar** que Gemini, con esa cuenta, crea las notas en su Keep (ver 1c). | La delegación se hace sobre la cuenta donde se guardan las notas. | Resuelta |
 | 1c | ~~Con la cuenta Starter, ¿Gemini crea la nota en Keep?~~ **Resuelta:** probado, la nota aparece en Keep con la cuenta Starter. | Confirmado que la integración Gemini y Keep funciona en esa edición. | Resuelta |
 | 2 | ~~¿Gemini puede enviar la nota a Google Tasks u otro destino?~~ **Ya no hace falta:** la API de Keep funciona. | Era el plan B. | Descartada |
-| 3 | ¿Cómo es una nota de Keep completa (repuestos, trabajos, recomendaciones)? | Define las etiquetas que reconoce el parser. **Casi resuelta:** formato visto (ver doc 01). Títulos variables (ver doc 01): se clasifican por palabras clave. Falta comprobar con `python -m albaranes.keep_formato --resumen` si alguna nota carece de sección o lleva códigos de artículo. Nueva duda 15: qué sección se pasa a Aniwin (¿trabajos y recambios, informe técnico, recomendaciones, o solo parte?). | Resuelta casi |
+| 3 | ~~¿Cómo es una nota de Keep completa?~~ | **Resuelta:** formato definido por la habilidad `crear-albaran` y comprobado con una nota de prueba (todos los títulos y campos exactos). Ver doc 01. | Resuelta |
 | 4 | ¿Qué formato de importación admite Aniwin 4.3? | Decide entre archivo importable o texto para pegar. | Usuario B / proveedor |
 
 ## B. Otras dudas
@@ -38,3 +38,5 @@
 | Copias | Diaria + una antes de cada importación; 30 diarias y 12 mensuales; segunda ubicación fuera del equipo. | Respuesta 11. |
 | Notas con error | Mover a carpeta de errores y avisar; nunca descartar. | Respuesta 14. |
 | Programación | Programador de tareas de Windows, al iniciar sesión y cada pocos minutos. | Respuesta 12. |
+
+15. ¿Qué secciones de la nota se pasan a Aniwin: solo "Trabajos y recambios", o también "Informe técnico" y "Recomendaciones"? Hoy el programa prepara las tres. Pregunta para el usuario B.
