@@ -28,7 +28,7 @@ python -m albaranes.backup --verificar
 
 Todo queda en `logs\copias.log`.
 
-**Probado el 04/12/2026** en el equipo del usuario, sobre una copia de trabajo de la base de datos: copia creada y verificada (se abre en solo lectura y cuenta los albaranes). Falta programarla y hacer la prueba de restauración.
+**Probado el 04/12/2026** en el equipo del usuario, sobre una copia de trabajo de la base de datos: copia creada y verificada (se abre en solo lectura y cuenta los albaranes). Después se probó el lanzador `scripts\copia_aniwin.bat` sin entorno virtual y con segunda ubicación en un NAS de la red: funciona. Falta programarla y hacer la prueba de restauración.
 
 ## Programarla a diario (Programador de tareas de Windows)
 

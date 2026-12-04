@@ -23,6 +23,26 @@ Escribir **solo líneas de texto** (sin artículo, cantidad 0 y precio 0), que s
 3. **Preguntar al proveedor de Aniwin** si admite que otro programa añada líneas o si tiene alguna importación.
 4. **Decidir** con los resultados si se puede escribir solo en `lialcl` sin tocar nada más. Si Aniwin cambia también otras tablas al añadir una línea de texto, se replantea.
 
+## Resultados de las comparaciones
+
+### Prueba 1 (04/12/2026): añadir una línea de ARTÍCULO (con código, cantidad 1 y precio)
+
+Aniwin cambió **5 tablas** al guardar una sola línea:
+
+| Tabla | Qué cambia |
+| --- | --- |
+| `lialcl` | Fila nueva: serie, nº, `lal_linea` (1, era la primera línea), código, almacén (`lal_alm`), cantidad, precio, IVA, precio de compra (`lal_precom`), margen (`lal_imargen`), representante (`lal_repre`) y descripción. |
+| `caalcl` | Totales del albarán: `cal_impbru`, `cal_total` y `cal_totalfac` (con IVA). |
+| `articu` | Stock y salidas del artículo: `art_stock`, `art_stockdi`, `art_salper`, `art_saleje` y fecha de última salida `art_fechauls`. |
+| `almace` | Stock del artículo en el almacén: `alm_stock`. |
+| `cliente` | Riesgo del cliente `cli_riesgo` (suma el importe) y fecha del último movimiento `cli_ulfecha`. |
+
+Conclusión: **escribir líneas de artículo desde el programa queda descartado**. Habría que reproducir a mano los cálculos de Aniwin en 4 tablas más, y un error descuadraría stock, totales o el riesgo del cliente.
+
+### Prueba 2 (pendiente): añadir una línea de TEXTO (sin código, cantidad 0, precio 0)
+
+Es la que de verdad importa para el alcance propuesto. Si solo cambia `lialcl`, la escritura de líneas de texto es viable. Si cambia también `caalcl` u otras tablas, hay que saber qué y por qué.
+
 ## Condiciones de la escritura (cuando se implemente)
 
 - Solo con Aniwin **cerrado** en todos los equipos (sin `.ldb`).
