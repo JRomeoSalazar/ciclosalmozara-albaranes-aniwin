@@ -70,6 +70,10 @@ Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl`
 
 Supuesto sin confirmar: `lal_repre` se copia de `cal_repre` de la cabecera (coincide en las pruebas). `cal_usuario` no se toca: es el usuario de inicio de sesión de Aniwin, no un dato de la línea.
 
+## Primera escritura real (04/12/2026)
+
+Sobre la base de datos de pruebas del usuario: albarán pendiente con 12 líneas escritas, con copia de seguridad previa. En Access, las filas tienen los mismos valores que pone Aniwin en una línea de texto y ninguna descripción pasa de 90 caracteres. Falta que B abra el albarán en Aniwin, convierta las líneas de artículo y lo imprima.
+
 ## Cómo probarlo por primera vez (sobre una COPIA)
 
 1. Copia el `.MDB` real a otra carpeta y pon esa ruta en `ruta_mdb`; `permitir_escritura = si`.
