@@ -50,12 +50,11 @@ Aniwin cambió **solo 2 tablas**:
 | Tabla | Qué cambia |
 | --- | --- |
 | `lialcl` | Una fila por línea, con `lal_linea` correlativo desde 1 y la descripción en `lal_des`. Todos los demás campos quedan vacíos (`''`), a 0 o a NULL (`lal_marca`, `lal_serieh`, `lal_nroh`): no se calcula IVA, margen, almacén ni representante. |
-| `caalcl` | Solo `cal_usuario`, que pasó de `'a'` a `'A'`. Parece el usuario de Aniwin que guardó por última vez; sin confirmar. Totales sin cambios. |
+| `caalcl` | Solo `cal_usuario`, que pasó de `'a'` a `'A'`: es el usuario con el que se entra en Aniwin, que admite mayúsculas y minúsculas (confirmado por el usuario). No es un efecto de añadir la línea. Totales sin cambios. |
 
-No cambian stock, artículos, almacenes ni clientes.
+No cambian stock, artículos, almacenes ni clientes: **añadir una línea de texto solo cambia `lialcl`**.
 
 Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl` con esos mismos valores. Lo que no sabemos:
-- Qué significa `cal_usuario` y si importa no actualizarlo.
 - Si Aniwin muestra bien unas líneas que no ha escrito él (hay que probarlo abriendo en Aniwin una copia escrita por el programa).
 - Si, sobre una línea de texto ya escrita, B puede poner después el código de artículo y Aniwin recalcula precio, totales y stock como en la prueba 1.
 
@@ -68,7 +67,7 @@ Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl`
 5. Apunta cada escritura en `salida\escrituras_aniwin.jsonl`. `--deshacer SERIE NUMERO` quita la última escritura de ese albarán, salvo las líneas que B ya haya convertido en artículo o cambiado.
 6. B abre el albarán, pone el código en las líneas de artículo y el precio en la de mano de obra; Aniwin recalcula.
 
-Supuestos sin confirmar: `lal_repre` se copia de `cal_repre` de la cabecera (coincide en las dos pruebas) y no se actualiza `cal_usuario`.
+Supuesto sin confirmar: `lal_repre` se copia de `cal_repre` de la cabecera (coincide en las pruebas). `cal_usuario` no se toca: es el usuario de inicio de sesión de Aniwin, no un dato de la línea.
 
 ## Cómo probarlo por primera vez (sobre una COPIA)
 
