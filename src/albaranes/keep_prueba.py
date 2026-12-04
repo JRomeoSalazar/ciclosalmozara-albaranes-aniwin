@@ -23,6 +23,7 @@ from pathlib import Path
 AMBITO = "https://www.googleapis.com/auth/keep.readonly"
 SECCION = "google-keep"
 MAX_PAGINAS = 3
+REINTENTOS = 4
 
 
 def leer_config(config: Path) -> tuple[Path, str]:
@@ -73,7 +74,8 @@ def listar_notas(creds) -> list[dict]:
     notas: list[dict] = []
     pagina = None
     for _ in range(MAX_PAGINAS):
-        resp = servicio.notes().list(pageSize=100, pageToken=pagina).execute()
+        # num_retries: reintenta solo ante cortes de red pasajeros (p. ej. errores SSL), con espera creciente.
+        resp = servicio.notes().list(pageSize=100, pageToken=pagina).execute(num_retries=REINTENTOS)
         notas.extend(resp.get("notes", []))
         pagina = resp.get("nextPageToken")
         if not pagina:

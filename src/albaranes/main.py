@@ -416,6 +416,12 @@ def main(argv: list[str] | None = None) -> int:
             return 1 if procesar_keep(cfg, args.dry_run, args.comprobar_aniwin, args.escribir_aniwin) else 0
         except Exception as e:  # p. ej. Aniwin abierto, escritura no permitida o copia fallida
             log.error("No se ha procesado nada: %s", e)
+            if "SSL" in str(e) or isinstance(e, (ConnectionError, TimeoutError)):
+                log.error(
+                    "Parece un corte de la conexión con Google, no un fallo del programa. No se ha escrito "
+                    "nada en Aniwin. Vuelve a ejecutar en unos minutos; si se repite, revisa la conexión, "
+                    "el antivirus o el proxy."
+                )
             return 3 if type(e).__name__ == "ArchivoEnUso" else 1
     if tipo == "carpeta":
         return 1 if procesar_carpeta(cfg, args.dry_run) else 0
