@@ -20,17 +20,17 @@ Que el usuario B no teclee a mano el contenido que el usuario A ya dictó: un sc
 
 | ID | Requisito | Fase | Módulo |
 | --- | --- | --- | --- |
-| RF-01 | Detectar notas nuevas y no procesar dos veces la misma. | 1 | `main.py` |
+| RF-01 | Detectar notas nuevas y no procesar dos veces la misma (registro local de notas de Keep procesadas). | 1 | `main.py` (hecho) |
 | RF-02 | Extraer nº de albarán, cliente, fecha y hora. | 1 | `parser.py` |
-| RF-03 | Separar repuestos, trabajos realizados y recomendaciones. | 1 | `parser.py` |
+| RF-03 | Separar trabajos y recambios, informe técnico y recomendaciones. | 1 | `parser.py` (hecho) |
 | RF-04 | Líneas de 90 caracteres como máximo, sin cortar palabras. | 1 | `wrap.py` |
-| RF-05 | Generar salida para Aniwin (texto para pegar; luego importación). | 1 | `main.py` |
+| RF-05 | Generar salida para Aniwin: de momento un archivo de texto por albarán que B pasa a mano; objetivo final, escribir en la base de datos (duda 17). | 1 | `main.py` (hecho, archivo) |
 | RF-06 | Marcar cada nota como pendiente, procesada o con error. | 1 | `main.py` |
 | RF-07 | Registro con fecha, nota y resultado. | 1 | `main.py` |
 | RF-08 | Avisar de notas con error. | 1 | `main.py` |
 | RF-09 | Ajustes en `config.ini`. | 1 | `main.py` |
 | RF-10 | Copia de la base de datos antes de cada importación. | 1 | `backup.py` |
-| RF-13 y RF-14 | Comprobación de que el albarán existe y está pendiente, en solo lectura; si no, a revisión. (RF-11 y RF-12, búsqueda de cliente y artículos, descartados: no hacen falta.) | 2 | Pendiente |
+| RF-13 y RF-14 | Comprobación de que el albarán existe y está pendiente, en solo lectura; si no, a revisión. (RF-11 y RF-12, búsqueda de cliente y artículos, descartados: no hacen falta.) | 2 | `main.py --comprobar-aniwin` (hecho, sin probar con la base real) |
 
 ## Restricciones y riesgos
 

@@ -37,7 +37,7 @@ Antes de cambiar nada, leer:
 src/albaranes/parser.py   Extrae datos de la nota
 src/albaranes/wrap.py     Ajusta texto a 90 caracteres
 src/albaranes/backup.py   Copias del .MDB (con comprobación de archivo en uso)
-src/albaranes/main.py     Ejecución principal (origen provisional: carpeta de .txt)
+src/albaranes/main.py     Ejecución principal: Keep (o carpeta de .txt) -> un archivo por albarán
 src/albaranes/keep_formato.py      Formato y estadísticas de notas de Keep, con contenido oculto
 src/albaranes/aniwin_lectura.py    Consultas de solo lectura a Aniwin (estado del albarán, serie del año)
 src/albaranes/diagnostico_estado.py  Diagnóstico de estados y numeración de albaranes
@@ -51,6 +51,7 @@ examples/                 Notas de ejemplo anonimizadas
 pip install -r requirements.txt
 python -m pytest -q                      # tests
 python -m albaranes.main --dry-run       # simulación, no mueve ni escribe archivos
+python -m albaranes.main --comprobar-aniwin   # Keep -> salida/albaran_NNNN.txt, comprobando el albarán en una copia del .MDB
 ```
 
 ## Estilo

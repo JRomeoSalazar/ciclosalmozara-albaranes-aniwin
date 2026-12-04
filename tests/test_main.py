@@ -1,0 +1,55 @@
+from pathlib import Path
+
+from albaranes.main import leer_registro, procesar_notas
+
+EJEMPLO = (Path(__file__).parent.parent / "examples" / "nota_ejemplo.txt").read_text(encoding="utf-8")
+
+
+def _nota(id_, titulo, texto, hora="10"):
+    return {"name": id_, "title": titulo, "updateTime": f"2026-12-04T{hora}:00:00Z", "body": {"text": {"text": texto}}}
+
+
+NOTAS = [
+    _nota("notes/a", "Albarán 1 - Nombre", EJEMPLO, "10"),
+    _nota("notes/b", "Albarán sin cabecera", "Trabajos y recambios\n• Algo", "11"),
+    _nota("notes/c", "Lista de la compra", "pan", "12"),
+]
+
+
+def test_procesa_correctas_y_guarda_errores(tmp_path):
+    salida, errores = tmp_path / "salida", tmp_path / "errores"
+    salida.mkdir(), errores.mkdir()
+    correctas, fallos, nuevos = procesar_notas(NOTAS, set(), 90, salida, errores, dry_run=False)
+    assert (correctas, fallos) == (1, 1)
+    assert nuevos == ["notes/a", "notes/b"]  # la lista de la compra no es un albarán
+    assert (salida / "albaran_1.txt").read_text(encoding="utf-8").startswith("Albarán 1")
+    error = (errores / "nota_notes_b.txt").read_text(encoding="utf-8")
+    assert error.startswith("MOTIVO:") and "• Algo" in error
+
+
+def test_no_repite_notas_del_registro(tmp_path):
+    correctas, fallos, nuevos = procesar_notas(NOTAS, {"notes/a", "notes/b"}, 90, tmp_path, tmp_path, dry_run=False)
+    assert (correctas, fallos, nuevos) == (0, 0, [])
+
+
+def test_albaran_no_pendiente_en_aniwin_va_a_errores(tmp_path):
+    def comprobar(numero):
+        return "en Aniwin está 'facturado'" if numero == 1 else None
+
+    correctas, fallos, _ = procesar_notas(NOTAS[:1], set(), 90, tmp_path, tmp_path, dry_run=False, comprobar=comprobar)
+    assert (correctas, fallos) == (0, 1)
+    assert "facturado" in (tmp_path / "nota_notes_a.txt").read_text(encoding="utf-8")
+    assert not (tmp_path / "albaran_1.txt").exists()
+
+
+def test_dry_run_no_escribe(tmp_path, capsys):
+    procesar_notas(NOTAS, set(), 90, tmp_path, tmp_path, dry_run=True)
+    assert list(tmp_path.iterdir()) == []
+    assert "--- albarán 1 ---" in capsys.readouterr().out
+
+
+def test_leer_registro(tmp_path):
+    ruta = tmp_path / "r.txt"
+    assert leer_registro(ruta) == set()
+    ruta.write_text("notes/a\n\nnotes/b\n", encoding="utf-8")
+    assert leer_registro(ruta) == {"notes/a", "notes/b"}

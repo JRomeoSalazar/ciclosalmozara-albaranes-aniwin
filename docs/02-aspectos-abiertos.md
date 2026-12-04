@@ -9,7 +9,7 @@
 | 1c | ~~Con la cuenta Starter, ¿Gemini crea la nota en Keep?~~ **Resuelta:** probado, la nota aparece en Keep con la cuenta Starter. | Confirmado que la integración Gemini y Keep funciona en esa edición. | Resuelta |
 | 2 | ~~¿Gemini puede enviar la nota a Google Tasks u otro destino?~~ **Ya no hace falta:** la API de Keep funciona. | Era el plan B. | Descartada |
 | 3 | ~~¿Cómo es una nota de Keep completa?~~ | **Resuelta:** formato definido por la habilidad `crear-albaran` y comprobado con una nota de prueba (todos los títulos y campos exactos). Ver doc 01. | Resuelta |
-| 4 | ¿Qué formato de importación admite Aniwin 4.3? | Decide entre archivo importable o texto para pegar. | Usuario B / proveedor |
+| 4 | ¿Qué formato de importación admite Aniwin 4.3? | **Aplazada (04/12/2026):** de momento la salida es un archivo de texto por albarán y B lo pasa a mano línea a línea, para validar el proceso. El objetivo final es escribir en la base de datos (ver duda 17). | Aplazada |
 
 ## B. Otras dudas
 
@@ -40,4 +40,5 @@
 | Programación | Programador de tareas de Windows, al iniciar sesión y cada pocos minutos. | Respuesta 12. |
 
 15. ~~¿Qué secciones se pasan a Aniwin?~~ **Resuelta:** todas. Los artículos se copian tal como se dictaron; el usuario B pone la referencia a mano, así que el programa no busca artículos.
-16. ¿Se ponen los títulos de sección ("Informe técnico:", "Recomendaciones:") como líneas en Aniwin? En el albarán de ejemplo, B no los pone como título, sino como prefijo de la línea ("• Recomendación: …"). El programa los pone como línea de título hasta que B decida.
+16. ~~¿Títulos de sección como líneas o como prefijo?~~ **Resuelta:** como prefijo, igual que en los albaranes de B, con los títulos de la habilidad: "• Informe técnico: …", "• Recomendaciones: …". Los trabajos y recambios van sin prefijo.
+17. **Escribir directamente en la base de datos de Aniwin** es el objetivo final que plantea el usuario. Hoy lo prohíbe la regla 1 del proyecto porque Aniwin calcula totales, IVA y stock y reparte datos en varias tablas (`caalcl`, `lialcl`, `contad`…). Antes de cambiar la regla hay que: (a) saber qué tablas y campos toca Aniwin al añadir una línea de texto (cantidad 0, sin artículo), comparando una copia antes y después; (b) decidir si basta con añadir líneas de texto, que no afectan a totales ni stock, dejando los artículos a B; (c) hacerlo solo con Aniwin cerrado y copia de seguridad previa; (d) preguntar al proveedor de Aniwin si lo admite. Mientras tanto, la salida es un archivo.

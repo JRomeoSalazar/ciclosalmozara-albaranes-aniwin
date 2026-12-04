@@ -64,8 +64,10 @@ def test_seccion_desconocida_y_repetida_generan_avisos():
 def test_salida_ajusta_cada_concepto_a_90():
     n = interpretar(EJEMPLO.read_text(encoding="utf-8"))
     texto = formatear_salida(n, 90)
-    assert texto.startswith("Albarán 1\n\nTrabajos y recambios:\n• Cubierta de ejemplo 700x35")
+    assert texto.startswith("Albarán 1\n\n• Cubierta de ejemplo 700x35\n")
     assert "• 1 dosis de líquido tubeless de ejemplo [CODIGO01]" in texto
+    assert "• Informe técnico: Se sustituye la cubierta trasera" in texto
+    assert "• Recomendaciones: Revisar la presión cada dos semanas." in texto
     assert max(len(l) for l in texto.splitlines()) <= 90
 
 
