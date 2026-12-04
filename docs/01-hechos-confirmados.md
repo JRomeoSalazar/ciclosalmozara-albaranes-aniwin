@@ -51,6 +51,11 @@ El usuario B afirma que los trabajos se ordenan en secciones de **repuestos, tra
 - La cuenta devolvió solo 2 notas, una de albarán, aunque hay muchas archivadas con la etiqueta `Trabajo´26`. Hipótesis (sin confirmar): la API solo devuelve las notas no archivadas.
 - La nota vista tiene 3 secciones, con 5 elementos de trabajos y recambios, 4 de informe técnico y 3 de recomendaciones, sin palabras en mayúsculas ni elementos de más de 90 caracteres. Una sola nota no basta para generalizar.
 
+### Habilidad `crear-albaran` de Gemini (04/12/2026)
+
+- El protocolo de Gemini pasa a ser una habilidad llamada `crear-albaran`, con títulos de sección fijos (`Trabajos y recambios`, `Informe técnico`, `Recomendaciones`), viñetas `• `, códigos de artículo entre corchetes, solo el nombre de pila y como máximo 100 caracteres por línea (un concepto largo sigue en la línea siguiente sin viñeta).
+- Primera prueba: la API devolvió 3 notas de albarán. Los títulos `Informe técnico` y `Recomendaciones` aparecen en 2 notas; una nota tiene solo 2 secciones y otra no tiene campo Cliente. Hay 4 elementos de más de 90 caracteres, que el programa partirá en varias líneas de Aniwin.
+
 ## Albarán en Aniwin
 
 - Pantalla "Albarán Cliente": serie y nº, cliente (por código), fecha, hora y estado (`Pendiente`, `Facturado`).

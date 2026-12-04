@@ -168,6 +168,9 @@ def partir_secciones(texto: str) -> tuple[str, list[tuple[str, list[str]]]]:
     return " ".join(cabecera), secciones
 
 
+TITULOS_PROTOCOLO = ("Trabajos y recambios", "Informe técnico", "Recomendaciones")
+
+
 RE_MAYUSCULAS = re.compile(r"\b[A-ZÁÉÍÓÚÑ0-9]{5,}\b")
 
 
@@ -232,6 +235,18 @@ def resumen_formato(notas: list[dict]) -> str:
         else:
             formas[f"texto de {len(valor.split())} palabra(s)"] += 1
     salida.append("Campo Cliente: " + ", ".join(f"{k}: {v}" for k, v in sorted(formas.items())))
+
+    salida.append("Detalle por nota (más reciente primero; sin contenido):")
+    for n, (nota, (cab, secs)) in enumerate(zip(notas, partidas), 1):
+        fecha = (nota.get("createTime") or "")[:10]
+        tipos_nota = [clasificar_titulo(t) or "sin clasificar" for t, _e in secs]
+        exactos = [t in TITULOS_PROTOCOLO for t, _e in secs]
+        largos = sum(1 for _t, es in secs for e in es if len(e) > 90)
+        campos = [c for c in ("Fecha", "Hora", "Albarán", "Cliente", "Vehículo") if re.search(rf"\b{c}:", cab)]
+        salida.append(
+            f"  Nota {n} (creada {fecha}): secciones {tipos_nota}, títulos exactos del protocolo {exactos}, "
+            f"campos de cabecera {campos}, elementos >90: {largos}"
+        )
     return "\n".join(salida)
 
 

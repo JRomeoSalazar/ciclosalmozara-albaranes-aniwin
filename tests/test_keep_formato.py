@@ -112,3 +112,11 @@ def test_resumen_no_muestra_contenido_y_cuenta_titulos_repetidos():
     assert "posible código): 2 de 8" in resumen
     assert "Campo Cliente: entre corchetes: 2" in resumen
     assert "cubierta" not in resumen and "Ana" not in resumen and "presión" not in resumen
+
+
+def test_resumen_detalla_cada_nota_sin_contenido():
+    nota = {"title": "Albarán 1", "createTime": "2026-12-04T10:00:00Z", "body": {"text": {"text": NOTA}}}
+    resumen = resumen_formato([nota])
+    assert "Nota 1 (creada 2026-12-04): secciones ['trabajos', 'informe', 'recomendaciones']" in resumen
+    assert "títulos exactos del protocolo [False, True, True]" in resumen
+    assert "campos de cabecera ['Fecha', 'Hora', 'Albarán', 'Cliente', 'Vehículo']" in resumen
