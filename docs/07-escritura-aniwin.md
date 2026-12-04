@@ -39,9 +39,21 @@ Aniwin cambió **5 tablas** al guardar una sola línea:
 
 Conclusión: **escribir líneas de artículo desde el programa queda descartado**. Habría que reproducir a mano los cálculos de Aniwin en 4 tablas más, y un error descuadraría stock, totales o el riesgo del cliente.
 
-### Prueba 2 (pendiente): añadir una línea de TEXTO (sin código, cantidad 0, precio 0)
+### Prueba 2 (04/12/2026): añadir dos líneas de TEXTO (sin código, cantidad 0, precio 0) a un albarán pendiente vacío
 
-Es la que de verdad importa para el alcance propuesto. Si solo cambia `lialcl`, la escritura de líneas de texto es viable. Si cambia también `caalcl` u otras tablas, hay que saber qué y por qué.
+Aniwin cambió **solo 2 tablas**:
+
+| Tabla | Qué cambia |
+| --- | --- |
+| `lialcl` | Una fila por línea, con `lal_linea` correlativo desde 1 y la descripción en `lal_des`. Todos los demás campos quedan vacíos (`''`), a 0 o a NULL (`lal_marca`, `lal_serieh`, `lal_nroh`): no se calcula IVA, margen, almacén ni representante. |
+| `caalcl` | Solo `cal_usuario`, que pasó de `'a'` a `'A'`. Parece el usuario de Aniwin que guardó por última vez; sin confirmar. Totales sin cambios. |
+
+No cambian stock, artículos, almacenes ni clientes.
+
+Conclusión: **escribir líneas de texto es viable** añadiendo filas a `lialcl` con esos mismos valores. Lo que no sabemos:
+- Qué significa `cal_usuario` y si importa no actualizarlo.
+- Si Aniwin muestra bien unas líneas que no ha escrito él (hay que probarlo abriendo en Aniwin una copia escrita por el programa).
+- Si, sobre una línea de texto ya escrita, B puede poner después el código de artículo y Aniwin recalcula precio, totales y stock como en la prueba 1.
 
 ## Condiciones de la escritura (cuando se implemente)
 
