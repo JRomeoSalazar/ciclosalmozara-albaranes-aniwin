@@ -31,6 +31,7 @@ from pathlib import Path
 from collections.abc import Callable
 from datetime import date
 
+from .monitorizacion import iniciar_sentry
 from .parser import Nota, NotaInvalida, interpretar
 from .wrap import ajustar
 
@@ -407,6 +408,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     # Mensaje informativo de la librería de Google sin importancia ("file_cache is only supported…").
     logging.getLogger("googleapiclient.discovery_cache").setLevel(logging.ERROR)
+    iniciar_sentry(cfg)  # solo si hay [sentry] dsn en config.ini; no envía datos de clientes
 
     cfg["_"] = {"ruta_config": args.config}
     if args.deshacer:

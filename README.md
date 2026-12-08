@@ -39,6 +39,7 @@ tests/                    Pruebas
 2. En la carpeta del proyecto: `python -m venv .venv`, luego `.venv\Scripts\activate` y `pip install -r requirements.txt` (desde la carpeta del proyecto; también instala el propio proyecto, necesario para `python -m albaranes.main`).
 3. Copiar `config.example.ini` a `config.ini` y ajustar las rutas.
 4. Probar: `python -m albaranes.main --dry-run`.
+   - Opcional: para recibir avisos de errores en Sentry, poner el DSN en `[sentry] dsn` de `config.ini` y probar con `python -m albaranes.monitorizacion`. Solo se envía el tipo de error y la línea del programa, nunca datos de clientes.
 5. Programar con el Programador de tareas de Windows (al iniciar sesión y cada pocos minutos).
 
 ## Reglas del proyecto
