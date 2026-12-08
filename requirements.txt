@@ -11,3 +11,6 @@ pyodbc>=5.0; sys_platform == "win32"
 # API oficial de Google (Keep con cuenta de servicio):
 google-api-python-client>=2.0
 google-auth>=2.0
+
+# Aviso de errores a Sentry (opcional, se activa con [sentry] dsn en config.ini):
+sentry-sdk>=3.0

@@ -44,6 +44,7 @@ src/albaranes/keep_formato.py      Formato y estadísticas de notas de Keep, con
 src/albaranes/aniwin_lectura.py    Consultas de solo lectura a Aniwin (estado del albarán, serie del año)
 src/albaranes/escritura_aniwin.py  ÚNICO módulo que escribe en Aniwin: añade líneas de texto y deshace
 src/albaranes/diagnostico_estado.py  Diagnóstico de estados y numeración de albaranes
+src/albaranes/monitorizacion.py   Aviso de errores a Sentry (opcional, sin datos de clientes)
 tests/                    Pruebas con pytest
 examples/                 Notas de ejemplo anonimizadas
 ```
@@ -59,6 +60,7 @@ python -m albaranes.main --escribir-aniwin    # además añade las líneas en An
 python -m albaranes.main --deshacer A6 NNNN   # quita lo que escribió el programa en ese albarán
 python -m albaranes.backup --verificar   # copia de seguridad del .MDB
 python -m albaranes.comparar_mdb antes.mdb despues.mdb   # qué cambia Aniwin al guardar
+python -m albaranes.monitorizacion      # envía un error de prueba a Sentry ([sentry] dsn en config.ini)
 ```
 
 ## Estilo

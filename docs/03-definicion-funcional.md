@@ -42,3 +42,4 @@ Que el usuario B no teclee a mano el contenido que el usuario A ya dictó: un sc
 | Gemini cambia el formato de la nota. | Instrucción fija; notas no reconocidas a revisión. |
 | Equipo apagado. | El script procesa lo pendiente al arrancar. |
 | Python y driver de Access de distinta arquitectura. | Python de 64 bits. |
+| Los errores ocurren sin que nadie mire el log. | Aviso opcional a Sentry (`monitorizacion.py`, `[sentry] dsn`). Solo se envía el tipo de error, la línea del programa y la plantilla del mensaje; se quitan el texto del error, las variables y los parámetros (regla 2). |
